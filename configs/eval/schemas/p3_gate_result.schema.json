@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/p3_gate_result.schema.json",
+  "title": "USVQA P3 Gate Instance Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "run_id", "p3_instance_id", "dataset", "video_id", "evaluation_type",
+    "event_type", "status", "predicted_trigger_frame", "stop_reason", "last_processed_frame",
+    "trace_count", "started_at", "finished_at"
+  ],
+  "properties": {
+    "schema_version": {"const": "p3_gate_result.v1"},
+    "run_id": {"type": "string", "minLength": 1},
+    "p3_instance_id": {"type": "string", "minLength": 1},
+    "dataset": {"type": "string", "minLength": 1},
+    "video_id": {"type": "string", "minLength": 1},
+    "evaluation_type": {"enum": ["causal_event_detection", "hindsight_frame_selection"]},
+    "event_type": {"type": "string", "minLength": 1},
+    "status": {"enum": ["completed", "failed"]},
+    "predicted_trigger_frame": {"type": ["integer", "null"], "minimum": 0},
+    "stop_reason": {"enum": ["first_positive", "video_end", "invalid_response", "adapter_error"]},
+    "last_processed_frame": {"type": "integer", "minimum": 0},
+    "trace_count": {"type": "integer", "minimum": 1},
+    "started_at": {"type": "string", "format": "date-time"},
+    "finished_at": {"type": "string", "format": "date-time"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"stop_reason": {"const": "first_positive"}}, "required": ["stop_reason"]},
+      "then": {"properties": {"status": {"const": "completed"}, "predicted_trigger_frame": {"type": "integer"}}}
+    },
+    {
+      "if": {"properties": {"stop_reason": {"const": "video_end"}}, "required": ["stop_reason"]},
+      "then": {"properties": {"status": {"const": "completed"}, "predicted_trigger_frame": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"stop_reason": {"enum": ["invalid_response", "adapter_error"]}}, "required": ["stop_reason"]},
+      "then": {"properties": {"status": {"const": "failed"}, "predicted_trigger_frame": {"type": "null"}}}
+    }
+  ]
+}

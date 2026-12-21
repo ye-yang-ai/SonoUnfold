@@ -1,0 +1,151 @@
+# Dataset registry for the non-cardiac ultrasound video VQA benchmark.
+# Keep this file small and human-reviewable. Put generated inventory tables under data/manifests/.
+
+project_scope:
+  target: "multi-organ non-cardiac ultrasound video VQA"
+  exclude_from_core_benchmark:
+    - "cardiac echocardiography"
+    - "datasets without video or cine-clip content"
+    - "datasets with unclear license or redistribution constraints"
+
+fields:
+  required:
+    - id
+    - local_path
+    - source_url
+    - organ_system
+    - video_status
+    - license_status
+    - benchmark_status
+
+datasets:
+  - id: bedlus
+    name: "BEDLUS"
+    local_path: "Ultrasound video dataset/BEDLUS"
+    source_url: "https://doi.org/10.7910/DVN/GLCZRB"
+    organ_system: "lung_or_pocus"
+    video_status: "unavailable"
+    license_status: "controlled_access_unavailable"
+    benchmark_status: "exclude_current"
+    exclude_reason: "已申请 Harvard Dataverse 访问但当前仍无法下载；本地目录为空，先从当前 benchmark 和 P1 推进范围移除。"
+    notes: "保留为后续观察项；若权限通过或取得可复现下载方式，再重新评估是否加入。"
+
+  - id: busv
+    name: "BUSV"
+    local_path: "Ultrasound video dataset/BUSV"
+    source_url: "TODO"
+    organ_system: "breast_or_to_review"
+    video_status: "to_review"
+    license_status: "to_review"
+    benchmark_status: "candidate"
+    notes: "优先检查是否为乳腺超声视频及其良恶性/病灶标签。"
+
+  - id: camus
+    name: "CAMUS"
+    local_path: "Ultrasound video dataset/CAMUS"
+    source_url: "TODO"
+    organ_system: "cardiac"
+    video_status: "available_or_to_review"
+    license_status: "to_review"
+    benchmark_status: "exclude_core"
+    exclude_reason: "心脏超声，不纳入非心超主 benchmark。"
+
+  - id: covid_blues
+    name: "COVID-BLUES"
+    local_path: "Ultrasound video dataset/COVID-BLUES"
+    source_url: "TODO"
+    organ_system: "lung_or_pocus"
+    video_status: "to_review"
+    license_status: "to_review"
+    benchmark_status: "candidate"
+    notes: "适合作为肺部/POCUS 候选，需要确认视频与 severity 标签。"
+
+  - id: covidx_us
+    name: "COVIDx-US"
+    local_path: "Ultrasound video dataset/COVIDx-US"
+    source_url: "TODO"
+    organ_system: "lung_or_pocus"
+    video_status: "to_review"
+    license_status: "to_review"
+    benchmark_status: "candidate"
+    notes: "适合作为肺部超声候选，需要确认分割、标签和许可。"
+
+  - id: deepmtj
+    name: "deepMTJ"
+    local_path: "Ultrasound video dataset/deepMTJ"
+    source_url: "TODO"
+    organ_system: "musculoskeletal_or_to_review"
+    video_status: "to_review"
+    license_status: "to_review"
+    benchmark_status: "candidate"
+    notes: "需要确认是否适合构造肌骨/动态结构相关 QA。"
+
+  - id: echonet_dynamic
+    name: "EchoNet-Dynamic"
+    local_path: "Ultrasound video dataset/EchoNet-Dynamic"
+    source_url: "TODO"
+    organ_system: "cardiac"
+    video_status: "available_or_to_review"
+    license_status: "to_review"
+    benchmark_status: "exclude_core"
+    exclude_reason: "心脏超声，不纳入非心超主 benchmark。"
+
+  - id: echonet_lvh
+    name: "EchoNet-LVH"
+    local_path: "Ultrasound video dataset/EchoNet-LVH"
+    source_url: "TODO"
+    organ_system: "cardiac"
+    video_status: "available_or_to_review"
+    license_status: "to_review"
+    benchmark_status: "exclude_core"
+    exclude_reason: "心脏超声，不纳入非心超主 benchmark。"
+
+  - id: echonet_pediatric
+    name: "EchoNet-Pediatric"
+    local_path: "Ultrasound video dataset/EchoNet-Pediatric"
+    source_url: "TODO"
+    organ_system: "cardiac"
+    video_status: "available_or_to_review"
+    license_status: "to_review"
+    benchmark_status: "exclude_core"
+    exclude_reason: "心脏超声，不纳入非心超主 benchmark。"
+
+  - id: maternal_fetal_us_video
+    name: "Maternal-Fetal Ultrasound Video Dataset"
+    local_path: "Ultrasound video dataset/Maternal-Fetal Ultrasound Video Dataset"
+    source_url: "TODO"
+    organ_system: "obstetric_or_fetal"
+    video_status: "to_review"
+    license_status: "to_review"
+    benchmark_status: "candidate"
+    notes: "适合作为产科/胎儿超声候选，需要特别检查伦理和再分发限制。"
+
+  - id: pocovid_pocus
+    name: "POCOVID POCUS"
+    local_path: "Ultrasound video dataset/POCOVID POCUS"
+    source_url: "TODO"
+    organ_system: "lung_or_pocus"
+    video_status: "to_review"
+    license_status: "to_review"
+    benchmark_status: "candidate"
+    notes: "适合作为肺部/床旁超声候选，需要确认 label granularity。"
+
+  - id: ted
+    name: "TED"
+    local_path: "Ultrasound video dataset/TED"
+    source_url: "TODO"
+    organ_system: "cardiac_or_to_review"
+    video_status: "available_or_to_review"
+    license_status: "to_review"
+    benchmark_status: "exclude_if_cardiac"
+    notes: "本地文件名包含 4CH sequence，优先确认是否为心超数据。"
+
+  - id: thyroid_cine_clip
+    name: "Thyroid Ultrasound Cine-clip"
+    local_path: "Ultrasound video dataset/Thyroid Ultrasound Cine-clip"
+    source_url: "TODO"
+    organ_system: "thyroid"
+    video_status: "to_review"
+    license_status: "to_review"
+    benchmark_status: "candidate"
+    notes: "适合作为甲状腺超声视频候选。"

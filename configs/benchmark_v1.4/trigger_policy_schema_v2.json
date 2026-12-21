@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vqa.local/schemas/trigger_policy_schema_v2.json",
+  "title": "Online Ultrasound Benchmark v1.4 5S3W Trigger Policy",
+  "description": "Protocol schema for full-video, causal-checkpoint, framewise-streaming, offline gold-anchor, and future-forecast evaluation.",
+  "oneOf": [
+    { "$ref": "#/$defs/videoEnd" },
+    { "$ref": "#/$defs/checkpoint" },
+    { "$ref": "#/$defs/streamingEvent" },
+    { "$ref": "#/$defs/offlineGoldAnchor" },
+    { "$ref": "#/$defs/futureForecast" }
+  ],
+  "$defs": {
+    "common": {
+      "type": "object",
+      "required": [
+        "policy_id",
+        "type",
+        "protocols",
+        "query_frame_rule",
+        "visible_range",
+        "model_visibility",
+        "end_of_stream",
+        "source_end_known"
+      ],
+      "properties": {
+        "policy_id": { "type": "string", "pattern": "^(p1|p2|p3|p4)\\.[a-z0-9][a-z0-9_.-]*$" },
+        "type": { "type": "string" },
+        "protocols": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": { "enum": ["P1", "P2", "P3", "P4"] }
+        },
+        "query_frame_rule": { "type": "string" },
+        "visible_range": { "enum": ["prefix", "full_video", "explicit_selected_frame", "fixed_history_window"] },
+        "model_visibility": { "enum": ["prefix_only", "full_video", "incremental_stream", "selected_frame_without_selection_metadata", "fixed_history_frames_without_time_metadata"] },
+        "end_of_stream": { "type": "boolean" },
+        "source_end_known": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "videoEnd": {
+      "allOf": [
+        { "$ref": "#/$defs/common" },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "video_end" },
+            "protocols": { "const": ["P1"] },
+            "query_frame_rule": { "const": "num_frames_minus_1" },
+            "visible_range": { "const": "full_video" },
+            "model_visibility": { "const": "full_video" },
+            "end_of_stream": { "const": true },
+            "source_end_known": { "const": true }
+          }
+        }
+      ]
+    },
+    "checkpoint": {
+      "allOf": [
+        { "$ref": "#/$defs/common" },
+        {
+          "type": "object",
+          "required": ["checkpoint_ratios", "checkpoint_visible_to_model", "total_frames_visible_to_model"],
+          "properties": {
+            "type": { "const": "checkpoint" },
+            "protocols": { "const": ["P2"] },
+            "query_frame_rule": { "const": "floor_ratio_times_last_frame" },
+            "visible_range": { "const": "prefix" },
+            "model_visibility": { "const": "prefix_only" },
+            "end_of_stream": { "const": false },
+            "source_end_known": { "const": false },
+            "checkpoint_visible_to_model": { "const": false },
+            "total_frames_visible_to_model": { "const": false },
+            "checkpoint_ratios": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+              "uniqueItems": true
+            }
+          }
+        }
+      ]
+    },
+    "streamingEvent": {
+      "allOf": [
+        { "$ref": "#/$defs/common" },
+        {
+          "type": "object",
+          "required": [
+            "evaluation_type",
+            "event_family",
+            "selector",
+            "supporting_evidence_types",
+            "selection_rule",
+            "event_gate",
+            "instance_cardinality",
+            "gold_confirmation_frame_visibility",
+            "frame_stride",
+            "stop_conditions"
+          ],
+          "properties": {
+            "type": { "const": "streaming_event" },
+            "evaluation_type": {
+              "enum": ["causal_event_detection", "hindsight_frame_selection"]
+            },
+            "protocols": { "const": ["P3"] },
+            "query_frame_rule": { "const": "framewise_until_first_positive_or_video_end" },
+            "visible_range": { "const": "prefix" },
+            "model_visibility": { "const": "incremental_stream" },
+            "end_of_stream": { "const": false },
+            "source_end_known": { "const": false },
+            "instance_cardinality": { "const": "one_target_event_per_video" },
+            "gold_confirmation_frame_visibility": { "const": "evaluator_only" },
+            "frame_stride": { "type": "integer", "minimum": 1 },
+            "stop_conditions": {
+              "type": "array",
+              "contains": { "const": "first_positive" },
+              "items": { "enum": ["first_positive", "video_end"] },
+              "uniqueItems": true
+            },
+            "event_family": {
+              "enum": [
+                "first_appearance",
+                "reappearance",
+                "stabilization",
+                "change",
+                "disappearance",
+                "first_confirmed_window",
+                "measurement_ready",
+                "annotated_frame"
+              ]
+            },
+            "event_code": { "type": "string" },
+            "selector": { "enum": ["first_confirmed", "last_confirmed", "representative", "annotated"] },
+            "supporting_evidence_types": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string" },
+              "uniqueItems": true
+            },
+            "selection_rule": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["offline_only"],
+              "properties": { "offline_only": { "const": true } }
+            },
+            "event_gate": { "$ref": "#/$defs/eventGate" },
+            "fallback": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "eventGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "negative_answer", "positive_answer"],
+      "properties": {
+        "question": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["zh", "en"],
+          "properties": {
+            "zh": { "type": "string", "minLength": 1 },
+            "en": { "type": "string", "minLength": 1 }
+          }
+        },
+        "negative_answer": { "const": "No" },
+        "positive_answer": { "const": "Yes" }
+      }
+    },
+    "offlineGoldAnchor": {
+      "allOf": [
+        { "$ref": "#/$defs/common" },
+        {
+          "type": "object",
+          "required": [
+            "evaluation_type",
+            "event_family",
+            "event_code",
+            "selector",
+            "supporting_evidence_types",
+            "selection_rule",
+            "instance_cardinality",
+            "evaluation_modes"
+          ],
+          "properties": {
+            "type": { "const": "offline_gold_anchor" },
+            "evaluation_type": { "const": "offline_gold_anchor" },
+            "protocols": { "const": ["P3"] },
+            "query_frame_rule": { "const": "argmax_bbox_area_over_complete_video" },
+            "visible_range": { "const": "explicit_selected_frame" },
+            "model_visibility": { "const": "selected_frame_without_selection_metadata" },
+            "end_of_stream": { "const": true },
+            "source_end_known": { "const": true },
+            "event_family": { "const": "representative_frame" },
+            "event_code": { "type": "string" },
+            "selector": { "const": "maximum_bbox_area" },
+            "supporting_evidence_types": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string" },
+              "uniqueItems": true
+            },
+            "selection_rule": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["area_source", "tie_breaker", "offline_only", "model_triggered_supported"],
+              "properties": {
+                "area_source": { "type": "string" },
+                "tie_breaker": { "type": "string" },
+                "offline_only": { "const": true },
+                "model_triggered_supported": { "const": false }
+              }
+            },
+            "instance_cardinality": { "const": "one_target_event_per_video" },
+            "evaluation_modes": { "const": ["gold_triggered"] },
+            "semantic_note": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "futureForecast": {
+      "allOf": [
+        { "$ref": "#/$defs/common" },
+        {
+          "type": "object",
+          "required": [
+            "selector",
+            "time_basis",
+            "benchmark_fps",
+            "source_time_role",
+            "history_duration_seconds",
+            "input_sampling_fps",
+            "history_frame_count",
+            "forecast_horizon_seconds",
+            "future_frame_count",
+            "future_interval",
+            "short_track_override",
+            "chain",
+            "future_gold_visibility",
+            "fallback"
+          ],
+          "properties": {
+            "type": { "const": "future_forecast" },
+            "protocols": { "const": ["P4"] },
+            "query_frame_rule": { "const": "enumerate_complete_non_target_windows_then_seeded_w2_stratified_selection" },
+            "visible_range": { "const": "fixed_history_window" },
+            "model_visibility": { "const": "fixed_history_frames_without_time_metadata" },
+            "end_of_stream": { "const": false },
+            "source_end_known": { "const": false },
+            "selector": { "const": "seeded_stratified_query" },
+            "time_basis": { "const": "benchmark_clock" },
+            "benchmark_fps": { "const": 4.0 },
+            "source_time_role": { "const": "audit_only" },
+            "history_duration_seconds": { "const": 3.0 },
+            "input_sampling_fps": { "const": 4.0 },
+            "history_frame_count": { "const": 13 },
+            "forecast_horizon_seconds": { "const": 3.0 },
+            "future_frame_count": { "const": 12 },
+            "future_interval": { "const": "(q,q+F]" },
+            "short_track_override": {
+              "type": "object",
+              "required": ["dataset", "history_duration_seconds", "input_sampling_fps", "history_frame_count", "forecast_horizon_seconds", "future_frame_count"],
+              "properties": {
+                "dataset": { "const": "maternal_fetal_iugc2024" },
+                "history_duration_seconds": { "const": 0.5 },
+                "input_sampling_fps": { "const": 4.0 },
+                "history_frame_count": { "const": 3 },
+                "forecast_horizon_seconds": { "const": 1.0 },
+                "future_frame_count": { "const": 4 }
+              }
+            },
+            "chain": { "const": ["W1", "W2", "W3"] },
+            "future_gold_visibility": { "const": "evaluator_only" },
+            "fallback": { "enum": ["none", "review_required"] },
+            "review_required": { "type": "boolean" }
+          }
+        }
+      ]
+    }
+  }
+}

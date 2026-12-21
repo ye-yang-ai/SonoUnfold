@@ -1,0 +1,359 @@
+{
+  "version": "trigger_policies_v2",
+  "benchmark": "online_ultrasound_v1.4_5s3w",
+  "description": "Canonical Benchmark v1.4 registry for the unified P1-P4 release. P3 contains only the five frozen optimized streaming policies.",
+  "schema_ref": "configs/benchmark_v1.4/trigger_policy_schema_v2.json",
+  "protocol_defaults": {
+    "P1": {
+      "policy_id": "p1.video_end",
+      "type": "video_end",
+      "protocols": [
+        "P1"
+      ],
+      "query_frame_rule": "num_frames_minus_1",
+      "visible_range": "full_video",
+      "model_visibility": "full_video",
+      "end_of_stream": true,
+      "source_end_known": true,
+      "notes": "P1 receives the complete video and an explicit EOS signal."
+    },
+    "P2": {
+      "policy_id": "p2.checkpoints",
+      "type": "checkpoint",
+      "protocols": [
+        "P2"
+      ],
+      "query_frame_rule": "floor_ratio_times_last_frame",
+      "visible_range": "prefix",
+      "model_visibility": "prefix_only",
+      "end_of_stream": false,
+      "source_end_known": false,
+      "checkpoint_visible_to_model": false,
+      "total_frames_visible_to_model": false,
+      "checkpoint_ratios": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "notes": "The ratio and source duration are evaluator-only. The model sees an ongoing causal prefix, not the end of the source video."
+    },
+    "P4": {
+      "policy_id": "p4.future_forecast",
+      "type": "future_forecast",
+      "protocols": [
+        "P4"
+      ],
+      "query_frame_rule": "enumerate_complete_non_target_windows_then_seeded_w2_stratified_selection",
+      "visible_range": "fixed_history_window",
+      "model_visibility": "fixed_history_frames_without_time_metadata",
+      "end_of_stream": false,
+      "source_end_known": false,
+      "selector": "seeded_stratified_query",
+      "time_basis": "benchmark_clock",
+      "benchmark_fps": 4.0,
+      "source_time_role": "audit_only",
+      "history_duration_seconds": 3.0,
+      "input_sampling_fps": 4.0,
+      "history_frame_count": 13,
+      "forecast_horizon_seconds": 3.0,
+      "future_frame_count": 12,
+      "future_interval": "(q,q+F]",
+      "short_track_override": {
+        "dataset": "maternal_fetal_iugc2024",
+        "history_duration_seconds": 0.5,
+        "input_sampling_fps": 4.0,
+        "history_frame_count": 3,
+        "forecast_horizon_seconds": 1.0,
+        "future_frame_count": 4
+      },
+      "chain": [
+        "W1",
+        "W2",
+        "W3"
+      ],
+      "future_gold_visibility": "evaluator_only",
+      "fallback": "review_required",
+      "review_required": true,
+      "notes": "Model-visible prompts describe history and forecast lengths only in frames. Seconds, source timestamps, and FPS remain evaluator-only audit metadata.",
+      "time_metadata_visible_to_model": false
+    }
+  },
+  "p3_execution": {
+    "instance_schema_ref": "configs/benchmark_v1.4/p3_instance_schema_v1.json",
+    "instance_unit": "one_video_one_target_event",
+    "event_gate_cardinality_per_instance": 1,
+    "selected_policy_cardinality_per_instance": 1,
+    "event_gate_source": "selected_trigger_policy.event_gate",
+    "event_gate_exempt_policy_types": [
+      "offline_gold_anchor"
+    ],
+    "model_triggered_unsupported_policy_types": [
+      "offline_gold_anchor"
+    ],
+    "s_chain": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "same_query_frame_within_track": true,
+    "negative_stream_policy": {
+      "eligibility": "complete_auditable_video_coverage_and_target_event_absent",
+      "gold_event_status": "absent",
+      "event_frames": null,
+      "s_chain_execution": false
+    },
+    "execution_tracks": {
+      "model_triggered": {
+        "gate_execution": "framewise_from_frame_0",
+        "query_frame": "first_model_positive_frame",
+        "visible_range": "prefix_through_query_frame",
+        "run_s_chain_after_trigger": true
+      },
+      "gold_triggered": {
+        "gate_execution": "bypassed",
+        "query_frame": "selected_policy_gold_frame",
+        "visible_range": "selected_policy.visible_range",
+        "run_s_chain_after_trigger": true
+      }
+    }
+  },
+  "p3_dataset_policies": {
+    "brachial_plexus_us": [
+      {
+        "policy_id": "p3.brachial.no_needle_high_mask_area_onset",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "protocols": [
+          "P3"
+        ],
+        "query_frame_rule": "framewise_until_first_positive_or_video_end",
+        "visible_range": "prefix",
+        "model_visibility": "incremental_stream",
+        "event_family": "first_confirmed_window",
+        "event_code": "nerve_target_high_mask_area_onset",
+        "selector": "first_confirmed",
+        "supporting_evidence_types": [
+          "nerve_target_geometry"
+        ],
+        "selection_rule": {
+          "track": "no_needle_only",
+          "area_source": "nerve_target_geometry.annotation.mask_area_pixels",
+          "eligible_state": "consistent_positive",
+          "area_ratio_numerator": 9,
+          "area_ratio_denominator": 10,
+          "anchor_tie_breaker": "earliest_frame_index",
+          "continuity": "adjacent_frame_index",
+          "offline_only": true
+        },
+        "end_of_stream": false,
+        "source_end_known": false,
+        "instance_cardinality": "one_target_event_per_video",
+        "gold_confirmation_frame_visibility": "evaluator_only",
+        "event_gate": {
+          "question": {
+            "zh": "仅判断当前最新帧：目标神经 ROI 是否已经进入接近本段最大标注面积的高信息区间？",
+            "en": "Judge only the latest current frame: has the target-nerve ROI entered the high-information interval near this sequence's maximum annotated area?"
+          },
+          "negative_answer": "No",
+          "positive_answer": "Yes"
+        },
+        "frame_stride": 1,
+        "stop_conditions": [
+          "first_positive",
+          "video_end"
+        ]
+      }
+    ],
+    "busv_breastvid": [
+      {
+        "policy_id": "p3.busv.single_high_bbox_area_onset",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "protocols": [
+          "P3"
+        ],
+        "query_frame_rule": "framewise_until_first_positive_or_video_end",
+        "visible_range": "prefix",
+        "model_visibility": "incremental_stream",
+        "event_family": "first_confirmed_window",
+        "event_code": "single_instance_high_bbox_area_onset",
+        "selector": "first_confirmed",
+        "supporting_evidence_types": [
+          "lesion_roi"
+        ],
+        "selection_rule": {
+          "area_source": "lesion_roi.annotation.area",
+          "area_ratio_numerator": 9,
+          "area_ratio_denominator": 10,
+          "anchor_tie_breaker": "earliest_frame_index",
+          "continuity": "adjacent_frame_index",
+          "offline_only": true
+        },
+        "end_of_stream": false,
+        "source_end_known": false,
+        "instance_cardinality": "one_target_event_per_video",
+        "gold_confirmation_frame_visibility": "evaluator_only",
+        "event_gate": {
+          "question": {
+            "zh": "仅判断当前最新帧：单个病灶 ROI 是否已经进入接近本段最大截面积的高信息区间？",
+            "en": "Judge only the latest current frame: has the single lesion ROI entered the high-information interval near this sequence's maximum cross-sectional area?"
+          },
+          "negative_answer": "No",
+          "positive_answer": "Yes"
+        },
+        "frame_stride": 1,
+        "stop_conditions": [
+          "first_positive",
+          "video_end"
+        ]
+      },
+      {
+        "policy_id": "p3.busv.multi_first_confirmed_window",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "protocols": [
+          "P3"
+        ],
+        "query_frame_rule": "framewise_until_first_positive_or_video_end",
+        "visible_range": "prefix",
+        "model_visibility": "incremental_stream",
+        "event_family": "first_confirmed_window",
+        "event_code": "multi_instance_first_confirmed_window",
+        "selector": "first_confirmed",
+        "supporting_evidence_types": [
+          "multi_instance_first_confirmed_window"
+        ],
+        "selection_rule": {
+          "minimum_simultaneous_targets": 2,
+          "minimum_consecutive_frames": 3,
+          "offline_only": true
+        },
+        "end_of_stream": false,
+        "source_end_known": false,
+        "instance_cardinality": "one_target_event_per_video",
+        "gold_confirmation_frame_visibility": "evaluator_only",
+        "event_gate": {
+          "question": {
+            "zh": "结合截至当前帧的可见历史，当前最新帧是否已确认至少两个病灶 ROI 稳定同时可见？",
+            "en": "Given the visible history through the current frame, have at least two lesion ROIs been confirmed as stably co-visible in the latest frame?"
+          },
+          "negative_answer": "No",
+          "positive_answer": "Yes"
+        },
+        "frame_stride": 1,
+        "stop_conditions": [
+          "first_positive",
+          "video_end"
+        ]
+      }
+    ],
+    "covidx_us": [],
+    "covid_blues": [],
+    "maternal_fetal_iugc2024": [
+      {
+        "policy_id": "p3.iugc.standard_plane_onset",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "protocols": [
+          "P3"
+        ],
+        "query_frame_rule": "framewise_until_first_positive_or_video_end",
+        "visible_range": "prefix",
+        "model_visibility": "incremental_stream",
+        "event_family": "first_appearance",
+        "event_code": "standard_plane_onset",
+        "selector": "first_confirmed",
+        "supporting_evidence_types": [
+          "standard_plane_frame"
+        ],
+        "selection_rule": {
+          "onset_source": "minimum_standard_plane_frame",
+          "event_end_rule": "end_of_first_contiguous_standard_plane_run",
+          "valid_detection_window": "first_contiguous_standard_plane_run",
+          "offline_only": true
+        },
+        "end_of_stream": false,
+        "source_end_known": false,
+        "instance_cardinality": "one_target_event_per_video",
+        "gold_confirmation_frame_visibility": "evaluator_only",
+        "event_gate": {
+          "question": {
+            "zh": "仅判断最后一张当前帧本身：它是否为可用于 HSD/AOP 任务的标准平面？",
+            "en": "Judge only the latest current frame itself: is it a standard plane suitable for the HSD/AOP task?"
+          },
+          "negative_answer": "No",
+          "positive_answer": "Yes"
+        },
+        "frame_stride": 1,
+        "stop_conditions": [
+          "first_positive",
+          "video_end"
+        ]
+      }
+    ],
+    "pocovid_pocus": [],
+    "thyroid_cine_clip": [
+      {
+        "policy_id": "p3.thyroid.high_mask_area_onset",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "protocols": [
+          "P3"
+        ],
+        "query_frame_rule": "framewise_until_first_positive_or_video_end",
+        "visible_range": "prefix",
+        "model_visibility": "incremental_stream",
+        "event_family": "first_confirmed_window",
+        "event_code": "lesion_high_mask_area_onset",
+        "selector": "first_confirmed",
+        "supporting_evidence_types": [
+          "lesion_segmentation"
+        ],
+        "selection_rule": {
+          "area_source": "lesion_segmentation.annotation.mask_area_pixels",
+          "area_ratio_numerator": 9,
+          "area_ratio_denominator": 10,
+          "anchor_tie_breaker": "earliest_frame_index",
+          "continuity": "adjacent_frame_index",
+          "offline_only": true
+        },
+        "end_of_stream": false,
+        "source_end_known": false,
+        "instance_cardinality": "one_target_event_per_video",
+        "gold_confirmation_frame_visibility": "evaluator_only",
+        "event_gate": {
+          "question": {
+            "zh": "仅判断当前最新帧：甲状腺结节 ROI 是否已经进入接近本段最大截面积的高信息区间？",
+            "en": "Judge only the latest current frame: has the thyroid-lesion ROI entered the high-information interval near this sequence's maximum cross-sectional area?"
+          },
+          "negative_answer": "No",
+          "positive_answer": "Yes"
+        },
+        "frame_stride": 1,
+        "stop_conditions": [
+          "first_positive",
+          "video_end"
+        ]
+      }
+    ]
+  },
+  "frame_selection_policies": {
+    "representative_frame": {
+      "role": "asset_selection_only",
+      "query_trigger_allowed": false,
+      "notes": "May select a target frame for an overlay or spatial question while protocol query remains video_end for P1."
+    },
+    "measurement_frame": {
+      "role": "asset_or_answer_evidence_selection",
+      "query_trigger_allowed": false,
+      "notes": "Use p3.*.measurement_ready as the P3 trigger when the frame itself is an evidence event."
+    },
+    "peak_mask_area_window_95pct": {
+      "role": "asset_selection_only",
+      "query_trigger_allowed": false,
+      "notes": "A peak representative frame is not a protocol trigger by itself."
+    }
+  }
+}

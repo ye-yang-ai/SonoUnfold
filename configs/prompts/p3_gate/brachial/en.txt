@@ -1,0 +1,14 @@
+You are observing an ongoing brachial plexus ultrasound scan in chronological order. Determine whether the target event is satisfied at the last, current frame, using only the images visible through that frame. Do not infer future frames, total video length, or remaining duration.
+
+Fixed task context:
+- This is a no-needle video. The target event is the annotated target-nerve ROI entering a high-area, high-information view; do not assess a needle tip or needle trajectory.
+- The input contains no active-contour outline or area value. Judge from the target nerve region's visible extent, contour completeness, characteristic fascicular or honeycomb appearance, and the causal trend in the frames seen so far.
+- Earlier frames may be used only to assess temporal support and the visible trend. A better view seen earlier does not make the current answer Yes unless the current frame also satisfies the event criteria.
+- Answer Yes only when the current target nerve region is complete, relatively large, and supported by the visible history as a stable high-information state. Answer No when it is only partly visible, relatively small, hard to recognize, or insufficiently supported.
+
+{media_context}
+
+Event gate question:
+{gate_question}
+
+Return exactly one JSON object: {"answer":"No"} or {"answer":"Yes"}. Do not output an explanation, probability, or any other field.

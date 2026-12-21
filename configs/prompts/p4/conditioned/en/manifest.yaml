@@ -1,0 +1,12 @@
+schema_version: prompt_family_manifest.v1
+family: p4_forecast_single_choice_conditioned
+protocol_version: v1
+protocol: P4
+language: en
+template_path: configs/prompts/p4/conditioned/en/prompt.txt
+answer_format: single_choice_id_v1
+prior_context_schema: configs/prompts/contracts/semantic_stage_bundle_v1.schema.json
+context_policy: previous_valid_stage_only
+status: final
+variants:
+  model_conditioned: configs/prompts/p4/conditioned/en/model_conditioned.yaml

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/conditioned_context_audit.schema.json",
+  "title": "USVQA Conditioned Context Audit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "item_id",
+    "qa_id",
+    "source_stage",
+    "conditioned_context_digest",
+    "states",
+    "prior_visual_bundle",
+    "prior_media_digests"
+  ],
+  "properties": {
+    "schema_version": {"const": "conditioned_context_audit.v1"},
+    "item_id": {"type": "string", "minLength": 1},
+    "qa_id": {"type": "string", "minLength": 1},
+    "source_stage": {"enum": ["S0", "S1", "S2", "S3", "S4", "S5", "W1", "W2", "W3"]},
+    "conditioned_context_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "states": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_qa_id", "stage", "output_key", "answer_source",
+          "displayed_answer_id", "canonical_answer_id", "answer_text",
+          "projection_id", "projection_digest", "status"
+        ],
+        "properties": {
+          "source_qa_id": {"type": "string", "minLength": 1},
+          "stage": {"type": "string", "minLength": 1},
+          "output_key": {"type": "string", "minLength": 1},
+          "answer_source": {"enum": ["model_prediction", "gold_answer"]},
+          "displayed_answer_id": {"type": ["string", "null"]},
+          "canonical_answer_id": {"type": ["string", "null"]},
+          "answer_text": {"type": ["string", "null"]},
+          "projection_id": {"type": "string", "minLength": 1},
+          "projection_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "status": {"enum": ["projected", "missing_or_invalid"]}
+        }
+      }
+    },
+    "prior_visual_bundle": {"type": "object"},
+    "prior_media_digests": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "dataset": "maternal_fetal_iugc2024",
+  "version": "iugc_qa_profiles_v2_5s3w",
+  "profiles": [
+    {
+      "profile_id": "iugc_val_test_5s3w_v2",
+      "splits": [
+        "val",
+        "test"
+      ],
+      "enabled_protocols": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "p2_checkpoint_ratios": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "capabilities": {
+        "temporal_plane_intervals": true,
+        "annotated_measurement_frames": true,
+        "realtime_prefix_evaluation": true,
+        "future_forecast_3w": true,
+        "p4_short": true
+      },
+      "p4_track": "P4-short",
+      "p4_time_basis": "benchmark_clock",
+      "p4_source_time_role": "audit_only",
+      "p4_history_seconds": 0.5,
+      "p4_input_sampling_fps": 4.0,
+      "p4_history_frame_count": 3,
+      "forecast_horizon_seconds": 1.0,
+      "p4_forecast_frame_count": 4,
+      "p4_bins_seconds": [
+        [
+          0.0,
+          0.3333333333333333
+        ],
+        [
+          0.3333333333333333,
+          0.6666666666666666
+        ],
+        [
+          0.6666666666666666,
+          1.0
+        ]
+      ],
+      "p4_selection_seed": 20260921,
+      "p4_chain_policy": "complete_positive_only",
+      "p4_w3_distractor_video_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback"
+    },
+    {
+      "profile_id": "iugc_train_sparse_annotation_5s_v2",
+      "splits": [
+        "train"
+      ],
+      "enabled_protocols": [
+        "P1"
+      ],
+      "enabled_template_ids": [
+        "p1_s1_context",
+        "train_p1_s2_uniform_plane_status",
+        "p1_s4_landmark_overlay",
+        "p1_s4_mask_overlay"
+      ],
+      "p2_checkpoint_ratios": [],
+      "representative_frames_per_video": 1,
+      "representative_frame_policy": "median_labeled_measurement_frame",
+      "capabilities": {
+        "temporal_plane_intervals": false,
+        "annotated_measurement_frames": true,
+        "realtime_prefix_evaluation": false,
+        "uniform_video_label": true,
+        "future_forecast_3w": false
+      }
+    }
+  ]
+}

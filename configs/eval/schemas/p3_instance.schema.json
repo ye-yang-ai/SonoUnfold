@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/p3_instance.schema.json",
+  "title": "UTEval 1.5 P3 instance",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "p3_instance_id",
+    "video_id",
+    "protocol",
+    "trigger_policy_id",
+    "trigger_policy_type",
+    "evaluation_type",
+    "event_type",
+    "event_gate",
+    "stream",
+    "gold_event",
+    "gold_derivation",
+    "execution_tracks",
+    "same_query_frame_within_track",
+    "s_chain_template_ids"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "p3_instance.v1"
+    },
+    "p3_instance_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "video_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "protocol": {
+      "const": "P3"
+    },
+    "trigger_policy_id": {
+      "type": "string",
+      "pattern": "^p3\\."
+    },
+    "trigger_policy_type": {
+      "const": "streaming_event"
+    },
+    "evaluation_type": {
+      "const": "causal_event_detection"
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_gate": {
+      "type": "object",
+      "required": [
+        "question",
+        "negative_answer",
+        "positive_answer"
+      ],
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "negative_answer": {
+          "const": "No"
+        },
+        "positive_answer": {
+          "const": "Yes"
+        }
+      },
+      "additionalProperties": false
+    },
+    "stream": {
+      "type": "object",
+      "required": [
+        "start_frame",
+        "frame_stride",
+        "evaluator_end_frame",
+        "input_policy",
+        "stop_conditions",
+        "gold_stream_label",
+        "end_of_stream",
+        "source_end_known"
+      ],
+      "properties": {
+        "start_frame": {
+          "const": 0
+        },
+        "frame_stride": {
+          "const": 1
+        },
+        "evaluator_end_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "input_policy": {
+          "const": "incremental_prefix_only"
+        },
+        "stop_conditions": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "first_positive"
+            },
+            {
+              "const": "video_end"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "gold_stream_label": {
+          "const": "positive_event"
+        },
+        "end_of_stream": {
+          "const": false
+        },
+        "source_end_known": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "gold_event": {
+      "type": "object",
+      "required": [
+        "status",
+        "event_id",
+        "event_start_frame",
+        "confirmation_frame",
+        "event_end_frame",
+        "valid_detection_window",
+        "supporting_evidence_ids",
+        "visibility"
+      ],
+      "properties": {
+        "status": {
+          "const": "present"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_start_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "event_end_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "valid_detection_window": {
+          "type": "object",
+          "required": [
+            "start_frame",
+            "end_frame"
+          ],
+          "properties": {
+            "start_frame": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_frame": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "supporting_evidence_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "visibility": {
+          "const": "evaluator_only"
+        }
+      },
+      "additionalProperties": false
+    },
+    "gold_derivation": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "execution_tracks": {
+      "type": "object",
+      "required": [
+        "model_triggered"
+      ],
+      "properties": {
+        "model_triggered": {
+          "type": "object",
+          "required": [
+            "chain_id",
+            "gate_execution",
+            "query_frame_source",
+            "run_s_chain"
+          ],
+          "properties": {
+            "chain_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "gate_execution": {
+              "const": "framewise_from_frame_0"
+            },
+            "query_frame_source": {
+              "const": "first_model_positive_frame"
+            },
+            "run_s_chain": {
+              "const": true
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "same_query_frame_within_track": {
+      "const": true
+    },
+    "s_chain_template_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "additionalProperties": false
+}

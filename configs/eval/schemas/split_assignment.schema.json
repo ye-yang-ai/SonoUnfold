@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uteval.local/schemas/split_assignment.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "benchmark_version", "assignment_version", "dataset_id", "video_id",
+    "split_group_id", "release_sample_id", "split", "assignment_basis", "num_frames",
+    "canonical_frame_sequence_sha256", "qa_eligible", "static_qa_pairs_per_language",
+    "p3_instances_per_language", "p3_registered_qa_pairs_per_language"
+  ],
+  "properties": {
+    "schema_version": {"const": "uteval_split_assignment.v1"},
+    "benchmark_version": {"const": "1.5"},
+    "assignment_version": {"const": "benchmark_v1.4_train_test_90_10_20261017"},
+    "dataset_id": {"type": "string", "minLength": 1},
+    "video_id": {"type": "string", "minLength": 1},
+    "split_group_id": {"type": "string", "pattern": "^sg_[0-9a-f]{24}$"},
+    "release_sample_id": {"type": "string", "pattern": "^sample_[0-9a-f]{24}$"},
+    "split": {"enum": ["train", "test"]},
+    "assignment_basis": {"type": "string", "minLength": 1},
+    "num_frames": {"type": "integer", "minimum": 1},
+    "canonical_frame_sequence_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "qa_eligible": {"type": "boolean"},
+    "static_qa_pairs_per_language": {"type": "integer", "minimum": 0},
+    "p3_instances_per_language": {"type": "integer", "minimum": 0},
+    "p3_registered_qa_pairs_per_language": {"type": "integer", "minimum": 0}
+  }
+}

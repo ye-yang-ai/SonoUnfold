@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/benchmark_v1.4/release_manifest.schema.json",
+  "title": "USVQA Unified Benchmark v1.4 Release Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "release_id",
+    "benchmark_version",
+    "release_status",
+    "frozen_at",
+    "release_fingerprint",
+    "languages",
+    "protocols",
+    "composition",
+    "counts",
+    "artifacts",
+    "audit_summary",
+    "generated_media_inventory"
+  ],
+  "properties": {
+    "schema_version": {"const": "usvqa.benchmark_v1.4.release_manifest.v1"},
+    "release_id": {"const": "usvqa-benchmark-v1.4-unified-bilingual"},
+    "benchmark_version": {"const": "1.4"},
+    "release_status": {"const": "frozen"},
+    "frozen_at": {"type": "string", "format": "date-time"},
+    "release_fingerprint": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "languages": {"const": ["en", "zh"]},
+    "protocols": {"const": ["P1", "P2", "P3", "P4"]},
+    "composition": {
+      "const": {
+        "P1": "benchmark_v1.4_canonical_p3_interval_regenerated_20261017",
+        "P2": "benchmark_v1.4_canonical_p3_interval_regenerated_20261017",
+        "P3": "benchmark_v1.4_canonical_p3_interval_regenerated_20261017",
+        "P4": "benchmark_v1.4_canonical_p3_interval_regenerated_20261017"
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": ["en", "zh"],
+      "additionalProperties": {"$ref": "#/$defs/protocolCounts"}
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/artifact"}
+    },
+    "audit_summary": {
+      "type": "object",
+      "additionalProperties": {"const": "passed"}
+    },
+    "generated_media_inventory": {
+      "type": "object",
+      "required": ["policy", "file_count", "byte_count", "sha256"],
+      "properties": {
+        "policy": {"type": "string"},
+        "file_count": {"type": "integer", "minimum": 0},
+        "byte_count": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  },
+  "$defs": {
+    "protocolCounts": {
+      "type": "object",
+      "required": ["P1", "P2", "P3", "P4"],
+      "additionalProperties": false,
+      "properties": {
+        "P1": {"type": "integer", "minimum": 0},
+        "P2": {"type": "integer", "minimum": 0},
+        "P3": {"type": "integer", "minimum": 0},
+        "P4": {"type": "integer", "minimum": 0}
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "byte_count", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "byte_count": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  }
+}

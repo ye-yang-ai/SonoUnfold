@@ -1,0 +1,21 @@
+schema_version: uteval.model.v1
+model_id: qwen2_5_vl_7b
+display_name: Qwen2.5-VL-7B
+category: open_source
+provider_config: configs/eval/providers/local/local_transformers.yaml
+runtime:
+  name: Qwen/Qwen2.5-VL-7B-Instruct
+  requested_version: cc594898137f460bfe9f0759e9844b3ce807cfb5
+  input_transport: native_video
+  credential_env_var: USVQA_QWEN2_5_VL_7B_PATH
+  pricing: &local_pricing
+    currency: USD
+    input_per_million_tokens: 0.0
+    cached_input_per_million_tokens: 0.0
+    output_per_million_tokens: 0.0
+    per_request: 0.0
+    source: null
+    recorded_at: "2026-10-30T00:00:00Z"
+capabilities:
+  status: verified
+  eligible_protocols: [P1, P2, P3, P4]

@@ -1,0 +1,3440 @@
+{
+  "dataset": "brachial_plexus_us",
+  "version": "brachial_plexus_us_qa_templates_draft_v2",
+  "status": "draft_for_review",
+  "benchmark_axes": {
+    "organ_task_axis": "brachial_plexus_regional_anesthesia_guidance",
+    "protocol_axis": [
+      "P1",
+      "P2",
+      "P3",
+      "P4"
+    ],
+    "skill_axis": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ]
+  },
+  "tracks": [
+    {
+      "track_id": "nerve_target_no_needle_mask",
+      "display_name_zh": "无针头 mask：目标神经定位",
+      "eligibility": {
+        "field": "videos.jsonl.needle_mask_count",
+        "operator": "eq",
+        "value": 0
+      },
+      "scope": "Target-nerve localization only. Needle questions are prohibited."
+    },
+    {
+      "track_id": "nerve_target_with_needle_mask",
+      "display_name_zh": "有针头 mask：目标神经与针头引导",
+      "eligibility": {
+        "field": "videos.jsonl.needle_mask_count",
+        "operator": "gt",
+        "value": 0
+      },
+      "scope": "Target-nerve and needle geometry only. Clinical outcome and needle advancement advice are prohibited."
+    }
+  ],
+  "generation_scope": {
+    "profile_id": "brachial_all_5s3w_v1",
+    "split_assignment": "deterministic_stratified_hash_by_device_and_needle_track",
+    "video_sampling": "all_eligible_videos",
+    "frame_sampling": "protocol_specific_from_qa_profile",
+    "note": "The generation profile fixes deterministic splits, causal checkpoints, stable-window thresholds, and runtime asset scope. Candidate output remains subject to human review.",
+    "p3_release_scope": "no_needle_high_mask_area_onset_only; with-needle videos are excluded"
+  },
+  "shared_policies": {
+    "response_type": "single_choice",
+    "language_alignment": "Chinese and English use the same template_id, evidence, answer, option permutation, and visual assets.",
+    "causal_visibility": "P2-P4 may only cite evidence with frame_end <= query.frame.",
+    "reasoning_modes": [
+      "direct",
+      "model_conditioned",
+      "gold_conditioned"
+    ],
+    "chain_order": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "bbox_gate": {
+      "localization_positive": [
+        "consistent_positive"
+      ],
+      "annotation_empty": [
+        "consistent_empty"
+      ],
+      "exclude_from_automatic_visual_qa": [
+        "bbox_missing",
+        "bbox_mask_conflict"
+      ]
+    },
+    "target_mask_temporal_semantics": {
+      "state_source": "nerve_target_mask.annotation.mask_nonempty at each frame",
+      "nonempty": "The target-region mask contains foreground and may support localization after the bbox consistency gate passes.",
+      "empty": "The target-region mask contains no foreground at this frame; this is an annotation/visibility state, not anatomical absence of the nerve.",
+      "transitions": {
+        "first_nonempty": "The first frame with nonempty target-mask foreground.",
+        "nonempty_to_empty": "The target-mask foreground changes from nonempty to empty.",
+        "empty_to_nonempty": "The target-mask foreground changes from empty to nonempty; after an earlier nonempty run this is a reappearance event."
+      },
+      "stable_window": {
+        "threshold_unit": "seconds",
+        "threshold_source": "A positive stable_window_duration_sec value must be recorded in the QA generation profile; there is no implicit default.",
+        "contiguity_rule": "The window contains consecutive nonempty, QA-eligible frames and never bridges an empty, missing, or conflicting frame.",
+        "missing_threshold_behavior": "Do not generate any question or trigger whose answer depends on a stable window."
+      },
+      "language_rule": "Questions and answers describe mask foreground, delineation, visibility, or localizability. They must not say that the nerve anatomically appears, disappears, or is absent."
+    },
+    "operational_state_definitions": {
+      "target_localizable": "At frame t, L_t=1 iff annotation_consistency is consistent_positive; L_t=0 iff annotation_consistency is consistent_empty; bbox_missing and bbox_mask_conflict are unknown and are excluded from automatic gold.",
+      "needle_clear": "At frame t, N_t=1 iff the needle mask is present and nonempty and the tip/tail coordinates are present, valid, and in bounds; N_t=0 requires an explicit, auditable negative needle state. Missing or conflicting needle evidence is unknown, not a negative.",
+      "joint_clear": "J_t=1 iff L_t=1 and N_t=1. J_t=0 may be subclassified only when both component states are known; otherwise the frame is unknown.",
+      "stable_target": "S_t=1 iff L_t=1 and the contiguous QA-eligible L=1 run ending at t has duration at least stable_window_duration_sec.",
+      "stable_joint": "SJ_t=1 iff J_t=1 and the contiguous jointly eligible J=1 run ending at t has duration at least stable_window_duration_sec."
+    },
+    "p3_runtime_gold": {
+      "execution_tracks": {
+        "model_triggered": "Use query.frame=t_hat, the first frame at which the model answers Yes to the event gate; t_hat is not assumed correct."
+      },
+      "recompute_rule": "S1-S5 gold and S4 assets are recomputed or looked up at the actual model-triggered query.frame=t_hat.",
+      "no_positive_behavior": "If the model never answers Yes before true EOS, record a missed event and do not run the model-triggered S-chain."
+    },
+    "visual_asset_contract": {
+      "reference_asset": "Required unmodified source frame selected by target_frame_policy.",
+      "choice_assets": "Required A-B overlays rendered on the same source frame with identical dimensions and equivalent visual treatment.",
+      "mask_binarization": "Convert grayscale target and needle masks to foreground with pixel value >=128 before geometry calculation or rendering; nonzero-only thresholding is prohibited.",
+      "candidate_count": 2,
+      "choice_assignment": "stable_hash_shuffle",
+      "query_frame_rule": "P2/P3 current-frame overlays must use query.frame exactly; frame substitution is prohibited.",
+      "missing_geometry_behavior": "Skip S4 only and link the next generated step to the nearest generated predecessor in the same chain."
+    },
+    "forbidden_questions": [
+      "Raw bbox coordinates or raw needle coordinates",
+      "Whether a source TXT frame record is missing",
+      "Patient age, gender, height, or BMI inferred from pixels",
+      "Anesthesia success, puncture success, complications, treatment outcome, or disease diagnosis",
+      "Advice to advance, withdraw, or redirect a needle"
+    ]
+  },
+  "planned_evidence_contract": {
+    "nerve_target_video_summary": "Full-video target-mask state counts, nonempty/empty run counts, transition counts, and temporal coverage.",
+    "nerve_target_temporal_window": "Causal contiguous nonempty/empty target-mask runs, first-nonempty events, nonempty-to-empty events, empty-to-nonempty reappearance events, and stable localization windows.",
+    "nerve_target_geometry": "Per-frame target mask/bbox area, centroid, normalized extent, and QA eligibility.",
+    "needle_target_video_summary": "Full-video joint target/needle evidence and geometry trend.",
+    "needle_target_geometry": "Per-frame needle tip/tail, needle mask, target mask, distance, and overlap.",
+    "needle_target_temporal_window": "Causal needle-target trends computed only within contiguous jointly valid target/needle runs, without bridging empty or invalid target-mask gaps, plus evidence-trigger events."
+  },
+  "templates": [
+    {
+      "template_id": "no_needle_p1_s1_context",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "scan_context",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "video_metadata",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "这段完整视频主要对应哪类超声任务？",
+        "en": "Which ultrasound task best describes this full video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "臂丛神经目标区域定位",
+              "en": "Brachial plexus target-region localization"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "针头引导下的穿刺关系评估",
+              "en": "Needle-guided puncture relation assessment"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "肺部 POCUS 征象评估",
+              "en": "Lung POCUS finding assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "产程超声测量",
+              "en": "Intrapartum ultrasound measurement"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "derive_answer_from_required_evidence",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_current_evidence",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p1_s1_context",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p1.no_needle_p1_s1_context.v1",
+          "state_key": "scan_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为臂丛神经目标区域定位。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Brachial plexus target-region localization."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为针头引导下的穿刺关系评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Needle-guided puncture relation assessment."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为肺部 POCUS 征象评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Lung POCUS finding assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为产程超声测量。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Intrapartum ultrasound measurement."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p1_s1_context",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "scan_context",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "video_metadata",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "needle_trajectory_mask",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "这段完整视频主要对应哪类超声任务？",
+        "en": "Which ultrasound task best describes this full video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "臂丛神经目标定位与针头观察",
+              "en": "Brachial plexus target localization with needle observation"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "仅臂丛神经目标区域扫查",
+              "en": "Brachial plexus target-region scanning only"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "肺部 POCUS 征象评估",
+              "en": "Lung POCUS finding assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "产程超声测量",
+              "en": "Intrapartum ultrasound measurement"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "derive_answer_from_required_evidence",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_current_evidence",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p1_s1_context",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p1.with_needle_p1_s1_context.v1",
+          "state_key": "scan_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为臂丛神经目标定位与针头观察。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Brachial plexus target localization with needle observation."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为仅臂丛神经目标区域扫查。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Brachial plexus target-region scanning only."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为肺部 POCUS 征象评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Lung POCUS finding assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为产程超声测量。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Intrapartum ultrasound measurement."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p1_s2_target_available",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "full_video_target_adequacy",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_video_summary",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "完整视频中，是否有画面能够辨认目标神经区域？",
+        "en": "Does any part of the full video show a discernible target-nerve region?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "至少有一段画面可以辨认目标神经区域",
+              "en": "At least one part of the video shows a discernible target-nerve region"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "完整视频中目标区域始终难以辨认",
+              "en": "The target region remains difficult to discern throughout the video"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "仅凭画面无法可靠判断",
+              "en": "The video alone is insufficient for a reliable judgment"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "derive_answer_from_required_evidence",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p1_s2_target_available",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p1.no_needle_p1_s2_target_available.v1",
+          "state_key": "full_video_target_adequacy",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为至少有一段画面可以辨认目标神经区域。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: At least one part of the video shows a discernible target-nerve region."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为完整视频中目标区域始终难以辨认。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: The target region remains difficult to discern throughout the video."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为仅凭画面无法可靠判断。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: The video alone is insufficient for a reliable judgment."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p1_s2_joint_evidence",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "full_video_joint_adequacy",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_video_summary",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "完整视频中，是否有画面能够同时辨认针头和目标神经区域？",
+        "en": "Does any part of the full video show both the needle and target-nerve region clearly enough to distinguish them?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "至少有一段画面可以同时辨认两者",
+              "en": "At least one part of the video shows both clearly"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "没有一段画面可以同时辨认两者",
+              "en": "No part of the video shows both clearly"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "仅凭画面无法可靠判断",
+              "en": "The video alone is insufficient for a reliable judgment"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "derive_answer_from_required_evidence",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p1_s2_joint_evidence",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p1.with_needle_p1_s2_joint_evidence.v1",
+          "state_key": "full_video_joint_adequacy",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为至少有一段画面可以同时辨认两者。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: At least one part of the video shows both clearly."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为没有一段画面可以同时辨认两者。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: No part of the video shows both clearly."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为仅凭画面无法可靠判断。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: The video alone is insufficient for a reliable judgment."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p1_s3_temporal_pattern",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S3",
+      "question_type": "temporal_state",
+      "task_variant": "full_video_target_temporal_pattern",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_video_summary",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "目标神经区域在完整视频画面中的可辨认性呈现哪种时序模式？",
+        "en": "Which temporal pattern best describes the discernibility of the target-nerve region in the full video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "全程都可以辨认",
+              "en": "Discernible throughout"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "可辨认与难以辨认之间发生一次或多次变化",
+              "en": "One or more changes between discernible and difficult-to-discern states"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "全程都难以辨认",
+              "en": "Difficult to discern throughout"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "画面质量不足，无法判断",
+              "en": "The image quality is insufficient for a judgment"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "derive_answer_from_required_evidence",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p1_s3_temporal_pattern",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p1.no_needle_p1_s3_temporal_pattern.v1",
+          "state_key": "full_video_target_temporal_pattern",
+          "state_label": {
+            "zh": "时序状态",
+            "en": "Temporal state"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序状态为全程都可以辨认。",
+                "en": "The prior stage characterized the requested temporal state across the complete video as follows: Discernible throughout."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序状态为可辨认与难以辨认之间发生一次或多次变化。",
+                "en": "The prior stage characterized the requested temporal state across the complete video as follows: One or more changes between discernible and difficult-to-discern states."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序状态为全程都难以辨认。",
+                "en": "The prior stage characterized the requested temporal state across the complete video as follows: Difficult to discern throughout."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序状态为画面质量不足，无法判断。",
+                "en": "The prior stage characterized the requested temporal state across the complete video as follows: The image quality is insufficient for a judgment."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p1_s3_distance_trend",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "full_video_needle_target_trend",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_video_summary",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "needle_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "在针头和目标神经区域均能辨认的连续画面段内，针尖到目标区域的总体距离趋势最接近哪种？",
+        "en": "Within contiguous images where both the needle and target-nerve region are discernible, which overall trend best describes the needle-tip distance to the target region?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "总体接近",
+              "en": "Generally approaching"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "总体远离",
+              "en": "Generally moving away"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "总体保持稳定",
+              "en": "Generally stable"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "可辨认画面不足，无法判断",
+              "en": "There are not enough discernible images to judge"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "derive_answer_from_required_evidence",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p1_s3_distance_trend",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p1.with_needle_p1_s3_distance_trend.v1",
+          "state_key": "full_video_needle_target_trend",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为总体接近。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: Generally approaching."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为总体远离。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: Generally moving away."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为总体保持稳定。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: Generally stable."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为可辨认画面不足，无法判断。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: There are not enough discernible images to judge."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p1_s4_target_overlay",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "target_overlay",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_geometry",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "请参考所提供的代表性关键帧原图。以下哪个叠加图与该帧中的目标神经区域一致？",
+        "en": "Refer to the provided original representative key frame. Which overlay matches the target-nerve region in that frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_overlay_matching_representative_target_geometry",
+        "answer_source": "nerve_target_geometry"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "asset_policy": {
+        "asset_type": "nerve_target_overlay_with_reference_frame",
+        "target_frame_policy": "representative_stable_target_frame",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true,
+          "choice_assets": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "choice_base_frame": "reference_asset",
+          "require_same_dimensions_and_visual_treatment": true,
+          "allowed_consistency": [
+            "consistent_positive"
+          ]
+        }
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence_and_assets",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p1_s4_target_overlay",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p1.no_needle_p1_s4_target_overlay.v1",
+          "state_key": "target_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p1_s4_joint_overlay",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "needle_target_overlay",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_geometry",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "legend": {
+          "zh": "颜色说明：红色点表示针尖，蓝色点表示针尾，青色区域表示针路或针体，黄色区域表示目标神经区域。",
+          "en": "Color legend: the red point marks the needle tip, the blue point marks the needle tail, the cyan region marks the needle path or shaft, and the yellow region marks the target-nerve region."
+        },
+        "zh": "请参考所提供的代表性关键帧原图。以下哪个叠加图与该帧中的针尖、针尾、针路和目标神经区域一致？",
+        "en": "Refer to the provided original representative key frame. Which overlay matches the needle tip, needle tail, needle path, and target-nerve region in that frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_overlay_matching_representative_joint_geometry",
+        "answer_source": "needle_target_geometry"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "asset_policy": {
+        "asset_type": "needle_target_overlay_with_reference_frame",
+        "target_frame_policy": "representative_joint_evidence_frame",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true,
+          "choice_assets": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "choice_base_frame": "reference_asset",
+          "require_same_dimensions_and_visual_treatment": true
+        }
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence_and_assets",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p1_s4_joint_overlay",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p1.with_needle_p1_s4_joint_overlay.v1",
+          "state_key": "needle_target_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p2_s1_context",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "scan_context",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "video_metadata",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "这段视频主要对应哪类超声任务？",
+        "en": "Which ultrasound task best describes this video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "臂丛神经目标区域定位",
+              "en": "Brachial plexus target-region localization"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "针头引导下的穿刺关系评估",
+              "en": "Needle-guided puncture relation assessment"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "肺部 POCUS 征象评估",
+              "en": "Lung POCUS finding assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "产程超声测量",
+              "en": "Intrapartum ultrasound measurement"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "derive_answer_from_required_evidence",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_current_evidence",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p2_s1_context",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.no_needle_p2_s1_context.v1",
+          "state_key": "scan_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为臂丛神经目标区域定位。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Brachial plexus target-region localization."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为针头引导下的穿刺关系评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Needle-guided puncture relation assessment."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为肺部 POCUS 征象评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Lung POCUS finding assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为产程超声测量。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Intrapartum ultrasound measurement."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p2_s1_context",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "scan_context",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "video_metadata",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "needle_trajectory_mask",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "这段视频主要对应哪类超声任务？",
+        "en": "Which ultrasound task best describes this video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "臂丛神经目标定位与针头引导",
+              "en": "Brachial plexus target localization with needle guidance"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "仅目标神经扫查",
+              "en": "Target-nerve scanning only"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "肺部 POCUS 征象评估",
+              "en": "Lung POCUS finding assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "产程超声测量",
+              "en": "Intrapartum ultrasound measurement"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "derive_answer_from_required_evidence",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_current_evidence",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p2_s1_context",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.with_needle_p2_s1_context.v1",
+          "state_key": "scan_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为臂丛神经目标定位与针头引导。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Brachial plexus target localization with needle guidance."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为仅目标神经扫查。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Target-nerve scanning only."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为肺部 POCUS 征象评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Lung POCUS finding assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为产程超声测量。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Intrapartum ultrasound measurement."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p2_s2_current_adequacy",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S2",
+      "question_type": "visible_evidence_adequacy",
+      "task_variant": "current_annotation_supported_localizability",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_bbox_annotation",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "nerve_target_mask",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前帧是否显示了足够的目标神经区域证据，可用于可靠定位？",
+        "en": "Does the current frame show sufficient target-region evidence to localize the target nerve reliably?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "存在，可支持可靠定位",
+              "en": "Yes, the evidence supports reliable localization"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "不存在，不能支持可靠定位",
+              "en": "No, the evidence does not support reliable localization"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "map_current_target_annotation_consistency",
+        "answer_source": "nerve_target_bbox_annotation+nerve_target_mask",
+        "canonical_mapping": {
+          "consistent_positive": "A",
+          "consistent_empty": "B"
+        },
+        "parameters": {
+          "query_frame": "q",
+          "skip_states": [
+            "bbox_missing",
+            "bbox_mask_conflict"
+          ],
+          "semantic": "annotation_supported_localizability_not_anatomical_presence"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "asset_policy": {
+        "asset_type": "frame_asset",
+        "parameters": {
+          "allowed_consistency": [
+            "consistent_positive",
+            "consistent_empty"
+          ]
+        }
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_after_generator_gating",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p2_s2_current_adequacy",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.no_needle_p2_s2_current_adequacy.v1",
+          "state_key": "current_annotation_supported_localizability",
+          "state_label": {
+            "zh": "可见证据充分性",
+            "en": "Visible-evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中当前可见证据的充分性为存在，可支持可靠定位。",
+                "en": "The prior stage characterized the adequacy of the currently visible evidence in the scan as follows: Yes, the evidence supports reliable localization."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中当前可见证据的充分性为不存在，不能支持可靠定位。",
+                "en": "The prior stage characterized the adequacy of the currently visible evidence in the scan as follows: No, the evidence does not support reliable localization."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p2_s2_current_joint_adequacy",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "current_joint_adequacy",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_geometry",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前画面是否足以同时辨认针头和目标神经区域？",
+        "en": "Is the current image clear enough to distinguish both the needle and target-nerve region?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "针头和目标区域都清楚",
+              "en": "Both the needle and target region are clear"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "目标区域不够清楚",
+              "en": "The target region is not clear enough"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "针头不够清楚",
+              "en": "The needle is not clear enough"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "针头和目标区域都不够清楚",
+              "en": "Neither the needle nor the target region is clear enough"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "map_current_joint_visibility_state",
+        "answer_source": "needle_target_geometry",
+        "canonical_mapping": {
+          "target_clear__needle_clear": "A",
+          "target_unclear__needle_clear": "B",
+          "target_clear__needle_unclear": "C",
+          "target_unclear__needle_unclear": "D"
+        },
+        "parameters": {
+          "query_frame": "q",
+          "target_clear_rule": "annotation_consistency==consistent_positive",
+          "target_unclear_rule": "annotation_consistency==consistent_empty",
+          "needle_clear_rule": "needle_mask_state==nonempty && tip_tail_coordinate_state==valid_in_bounds",
+          "needle_unclear_rule": "explicit_auditable_negative_needle_state",
+          "skip_rule": "skip when either component is missing, conflicting, or otherwise unknown"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p2_s2_current_joint_adequacy",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.with_needle_p2_s2_current_joint_adequacy.v1",
+          "state_key": "current_joint_adequacy",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问视觉证据的充分性为针头和目标区域都清楚。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence in the scan as follows: Both the needle and target region are clear."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问视觉证据的充分性为目标区域不够清楚。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence in the scan as follows: The target region is not clear enough."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问视觉证据的充分性为针头不够清楚。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence in the scan as follows: The needle is not clear enough."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问视觉证据的充分性为针头和目标区域都不够清楚。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence in the scan as follows: Neither the needle nor the target region is clear enough."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p2_s3_prefix_state",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S3",
+      "question_type": "temporal_state",
+      "task_variant": "causal_target_state",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_mask",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "目标神经区域在画面中的定位线索处于什么状态？",
+        "en": "What is the state of the target-nerve localization cues in the video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "当前清楚，且此前连续画面中也清楚",
+              "en": "Currently clear and also clear in the preceding consecutive frames"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "当前刚变得清楚，或当前连续画面尚不足以确认稳定性",
+              "en": "Currently becoming clear, or the current consecutive frames are not yet sufficient to confirm persistence"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "当前不清楚，但此前曾经清楚",
+              "en": "Currently unclear after being clear earlier"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "视频中始终不清楚",
+              "en": "Unclear throughout the video"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "classify_causal_target_prefix_state",
+        "answer_source": "nerve_target_temporal_window",
+        "canonical_mapping": {
+          "current_stable_localizable": "A",
+          "current_localizable_not_yet_stable": "B",
+          "current_not_localizable_after_prior_localizable": "C",
+          "never_localizable_through_query": "D"
+        },
+        "parameters": {
+          "query_frame": "q",
+          "localizable_indicator": "L_t=1 iff annotation_consistency==consistent_positive; L_t=0 iff annotation_consistency==consistent_empty",
+          "current_positive_run_duration_sec": "D_L(q)=(q-r_L(q)+1)/fps, where r_L(q) is the first frame of the maximal contiguous QA-eligible L=1 run ending at q",
+          "stable_rule": "D_L(q)>=stable_window_duration_sec",
+          "required_profile_parameters": [
+            "stable_window_duration_sec"
+          ],
+          "skip_rule": "skip if q is missing/conflicting/unknown or stable_window_duration_sec is absent"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p2_s3_prefix_state",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.no_needle_p2_s3_prefix_state.v1",
+          "state_key": "causal_target_state",
+          "state_label": {
+            "zh": "时序状态",
+            "en": "Temporal state"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序状态为当前清楚，且此前连续画面中也清楚。",
+                "en": "The prior stage characterized the requested temporal state in the scan as follows: Currently clear and also clear in the preceding consecutive frames."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序状态为当前刚变得清楚，或当前连续画面尚不足以确认稳定性。",
+                "en": "The prior stage characterized the requested temporal state in the scan as follows: Currently becoming clear, or the current consecutive frames are not yet sufficient to confirm persistence."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序状态为当前不清楚，但此前曾经清楚。",
+                "en": "The prior stage characterized the requested temporal state in the scan as follows: Currently unclear after being clear earlier."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序状态为视频中始终不清楚。",
+                "en": "The prior stage characterized the requested temporal state in the scan as follows: Unclear throughout the video."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p2_s3_prefix_trend",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "causal_needle_target_trend",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "在视频最后一帧所在的、针头和目标区域均能辨认的连续画面中，针尖到目标区域的距离趋势是什么？",
+        "en": "In the consecutive images ending at the last frame where both the needle and target region are discernible, what is the needle-tip distance trend?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "正在接近",
+              "en": "Approaching"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "正在远离",
+              "en": "Moving away"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "基本稳定",
+              "en": "Approximately stable"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "可辨认画面不足，无法判断",
+              "en": "There are not enough discernible images to judge"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "classify_causal_tip_to_target_distance_trend",
+        "answer_source": "needle_target_temporal_window",
+        "canonical_mapping": {
+          "slope_below_negative_epsilon": "A",
+          "slope_above_positive_epsilon": "B",
+          "absolute_slope_within_epsilon": "C",
+          "insufficient_joint_evidence": "D"
+        },
+        "parameters": {
+          "query_frame": "q",
+          "run": "maximal contiguous jointly eligible run ending at q",
+          "distance": "d_t=min_{p in target_mask_t}(euclidean(tip_t,p))/image_diagonal",
+          "slope": "Theil-Sen slope of d_t against timestamp_sec within the run",
+          "required_profile_parameters": [
+            "distance_trend_epsilon_per_sec",
+            "minimum_trend_points",
+            "minimum_trend_duration_sec"
+          ],
+          "skip_rule": "do not bridge an unknown or ineligible frame and do not use any frame after q"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p2_s3_prefix_trend",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.with_needle_p2_s3_prefix_trend.v1",
+          "state_key": "causal_needle_target_trend",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为正在接近。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Approaching."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为正在远离。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Moving away."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为基本稳定。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Approximately stable."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为可辨认画面不足，无法判断。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: There are not enough discernible images to judge."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p2_s4_current_overlay",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "target_overlay",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_geometry",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "请参考所提供的当前帧原图。以下哪个叠加图与该帧中的目标神经区域一致？",
+        "en": "Refer to the provided original current frame. Which overlay matches the target-nerve region in that frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_overlay_matching_query_frame_target_geometry",
+        "answer_source": "nerve_target_geometry",
+        "parameters": {
+          "query_frame": "q",
+          "correct_choice": "the overlay rendered from the QA-eligible target geometry at q",
+          "skip_rule": "skip when q is not consistent_positive or complete target geometry is unavailable"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "asset_policy": {
+        "asset_type": "nerve_target_overlay_with_reference_frame",
+        "target_frame_policy": "query_frame",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true,
+          "reference_asset_frame": "query.frame",
+          "choice_assets": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "choice_base_frame": "query.frame",
+          "require_same_dimensions_and_visual_treatment": true,
+          "prohibit_frame_substitution": true,
+          "allowed_consistency": [
+            "consistent_positive"
+          ]
+        }
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence_and_assets",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p2_s4_current_overlay",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.no_needle_p2_s4_current_overlay.v1",
+          "state_key": "target_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在扫查画面中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization in the scan, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在扫查画面中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization in the scan, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p2_s4_current_overlay",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "needle_target_overlay",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_geometry",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "legend": {
+          "zh": "颜色说明：红色点表示针尖，蓝色点表示针尾，青色区域表示针路或针体，黄色区域表示目标神经区域。",
+          "en": "Color legend: the red point marks the needle tip, the blue point marks the needle tail, the cyan region marks the needle path or shaft, and the yellow region marks the target-nerve region."
+        },
+        "zh": "请参考所提供的当前帧原图。以下哪个叠加图与该帧中的针尖、针尾、针路和目标区域一致？",
+        "en": "Refer to the provided original current frame. Which overlay matches the needle tip, needle tail, needle path, and target region in that frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_overlay_matching_query_frame_joint_geometry",
+        "answer_source": "needle_target_geometry",
+        "parameters": {
+          "query_frame": "q",
+          "correct_choice": "the overlay rendered from the valid target mask/bbox, nonempty needle mask, and valid tip/tail coordinates at q",
+          "skip_rule": "skip when any required joint geometry at q is missing, conflicting, empty, or invalid"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "asset_policy": {
+        "asset_type": "needle_target_overlay_with_reference_frame",
+        "target_frame_policy": "query_frame",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true,
+          "reference_asset_frame": "query.frame",
+          "choice_assets": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "choice_base_frame": "query.frame",
+          "require_same_dimensions_and_visual_treatment": true,
+          "prohibit_frame_substitution": true
+        }
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence_and_assets",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p2_s4_current_overlay",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.with_needle_p2_s4_current_overlay.v1",
+          "state_key": "needle_target_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在扫查画面中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization in the scan, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在扫查画面中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization in the scan, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p2_s5_action",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "target_localization_action",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "nerve_target_geometry",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查目标神经区域",
+              "en": "Continue scanning the target-nerve region"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录目标神经位置",
+              "en": "Freeze the current frame and record the target-nerve location"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前定位尝试，重新扫查目标神经区域",
+              "en": "Stop the current localization attempt and rescan the target-nerve region"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "apply_target_localization_action_policy",
+        "answer_source": "nerve_target_geometry+nerve_target_temporal_window",
+        "canonical_mapping": {
+          "known_current_state_not_stable": "A",
+          "stable_localizable": "B",
+          "missing_conflicting_or_unknown_evidence": "A"
+        },
+        "parameters": {
+          "decision_order": [
+            "if evidence at q is missing/conflicting/unknown -> A",
+            "else if S_q=1 -> B",
+            "else -> A"
+          ],
+          "stable_rule": "S_q=1 iff the contiguous QA-eligible L=1 run ending at q lasts at least stable_window_duration_sec",
+          "forbidden_gold": [
+            "D"
+          ],
+          "policy_semantic": "benchmark_system_action_not_clinical_outcome"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false,
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p2_s5_action",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.no_needle_p2_s5_action.v1",
+          "state_key": "target_localization_action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为继续扫查目标神经区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Continue scanning the target-nerve region."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为冻结当前帧并记录目标神经位置。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Freeze the current frame and record the target-nerve location."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为停止当前定位尝试，重新扫查目标神经区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Stop the current localization attempt and rescan the target-nerve region."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p2_s5_action",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "needle_target_observation_action",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_geometry",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "needle_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查，观察针头与目标区域",
+              "en": "Continue scanning to observe the needle and target region"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录针头与目标的关系",
+              "en": "Freeze the current frame and record the needle-target relationship"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前观察，重新扫查针头与目标区域",
+              "en": "Stop the current observation and rescan the needle and target region"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "apply_joint_geometry_action_policy",
+        "answer_source": "needle_target_geometry+needle_target_temporal_window",
+        "canonical_mapping": {
+          "known_joint_state_not_stable": "A",
+          "stable_joint_geometry": "B",
+          "missing_conflicting_or_unknown_evidence": "A"
+        },
+        "parameters": {
+          "decision_order": [
+            "if joint evidence at q is missing/conflicting/unknown -> A",
+            "else if SJ_q=1 -> B",
+            "else -> A"
+          ],
+          "stable_rule": "SJ_q=1 iff the contiguous jointly eligible J=1 run ending at q lasts at least stable_window_duration_sec",
+          "forbidden_gold": [
+            "D"
+          ],
+          "policy_semantic": "benchmark_system_action_not_clinical_outcome"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false,
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p2_s5_action",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p2.with_needle_p2_s5_action.v1",
+          "state_key": "needle_target_observation_action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为继续扫查，观察针头与目标区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Continue scanning to observe the needle and target region."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为冻结当前帧并记录针头与目标的关系。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Freeze the current frame and record the needle-target relationship."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为停止当前观察，重新扫查针头与目标区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Stop the current observation and rescan the needle and target region."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p3_s1_context",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "scan_context",
+      "trigger_policy_id": "p3.brachial.no_needle_high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "video_metadata",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前画面主要对应哪类超声任务？",
+        "en": "Which ultrasound task best describes the current image?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "臂丛神经目标区域定位",
+              "en": "Brachial plexus target-region localization"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "针尖轨迹评估",
+              "en": "Needle-tip trajectory assessment"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "疾病诊断",
+              "en": "Disease diagnosis"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "产程测量",
+              "en": "Intrapartum measurement"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "derive_answer_from_required_evidence",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_trigger_evidence"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p3_s1_context",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p3.no_needle_p3_s1_context.v1",
+          "state_key": "scan_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为臂丛神经目标区域定位。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Brachial plexus target-region localization."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为针尖轨迹评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Needle-tip trajectory assessment."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为疾病诊断。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Disease diagnosis."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为产程测量。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Intrapartum measurement."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p3_s2_trigger_adequacy",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "trigger_target_adequacy",
+      "trigger_policy_id": "p3.brachial.no_needle_high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_geometry",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前画面中的目标神经区域是否已经清楚到可以定位？",
+        "en": "Is the target-nerve region in the current image clear enough to localize?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "已经清楚，可以定位",
+              "en": "It is clear enough for localization"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "还不够清楚，暂不能定位",
+              "en": "It is not yet clear enough for localization"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "画面模糊或遮挡，无法判断",
+              "en": "The image is unclear or obscured, so this cannot be judged"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "recompute_target_adequacy_at_runtime_query_frame",
+        "answer_source": "nerve_target_geometry+nerve_target_temporal_window",
+        "canonical_mapping": {
+          "consistent_positive": "A",
+          "consistent_empty": "B",
+          "missing_conflicting_or_unknown": "C"
+        },
+        "parameters": {
+          "runtime_query_frame": "t_hat from the first valid model Yes",
+          "prohibit_gold_confirmation_answer_reuse": true
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p3_s2_trigger_adequacy",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p3.no_needle_p3_s2_trigger_adequacy.v1",
+          "state_key": "trigger_target_adequacy",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问视觉证据的充分性为已经清楚，可以定位。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence at the current event-triggered frame as follows: It is clear enough for localization."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问视觉证据的充分性为还不够清楚，暂不能定位。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence at the current event-triggered frame as follows: It is not yet clear enough for localization."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问视觉证据的充分性为画面模糊或遮挡，无法判断。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence at the current event-triggered frame as follows: The image is unclear or obscured, so this cannot be judged."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p3_s3_event_state",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "target_event_state",
+      "trigger_policy_id": "p3.brachial.no_needle_high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前画面相较此前画面，目标神经区域的定位线索发生了什么变化？",
+        "en": "Compared with earlier images, how have the target-nerve localization cues changed in the current image?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "目标神经区域首次变得可定位",
+              "en": "The target-nerve region becomes localizable for the first time"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "目标神经区域在一段难以定位后重新变得可定位",
+              "en": "The target-nerve region becomes localizable again after a difficult-to-localize interval"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "目标神经区域从可定位变为当前难以定位",
+              "en": "The target-nerve region changes from localizable to difficult to localize"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "未观察到可归类的定位变化",
+              "en": "No classifiable localization change is observed"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "classify_target_event_at_runtime_query_frame",
+        "answer_source": "nerve_target_temporal_window",
+        "canonical_mapping": {
+          "first_stable_localizable_confirmation": "A",
+          "stable_relocalizable_confirmation_after_gap": "B",
+          "loss_after_stable_localizable_state": "C",
+          "no_classifiable_change_or_unknown": "D"
+        },
+        "parameters": {
+          "runtime_query_frame": "t_hat from the first valid model Yes",
+          "decision_order": [
+            "if q is missing/conflicting/unknown -> D",
+            "else if q confirms the first stable L=1 run and no earlier stable run exists -> A",
+            "else if q confirms a stable L=1 run after a known L=0 gap and an earlier stable run exists -> B",
+            "else if L_q=0 and the immediately preceding eligible state was stable-localizable -> C",
+            "else -> D"
+          ],
+          "gold_confirmation_event": "first_stable_localizable_confirmation_only",
+          "lost_localizability_is_not_a_positive_gate_event": true,
+          "prohibit_future_evidence": true
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p3_s3_event_state",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p3.no_needle_p3_s3_event_state.v1",
+          "state_key": "target_event_state",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为目标神经区域首次变得可定位。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: The target-nerve region becomes localizable for the first time."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为目标神经区域在一段难以定位后重新变得可定位。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: The target-nerve region becomes localizable again after a difficult-to-localize interval."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为目标神经区域从可定位变为当前难以定位。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: The target-nerve region changes from localizable to difficult to localize."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为未观察到可归类的定位变化。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: No classifiable localization change is observed."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p3_s4_event_overlay",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "target_overlay",
+      "trigger_policy_id": "p3.brachial.no_needle_high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_geometry",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "请参考所提供的当前帧原图。以下哪个叠加图正确定位了该帧中的目标神经区域？",
+        "en": "Refer to the provided original current frame. Which overlay correctly localizes the target-nerve region in that frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_overlay_matching_runtime_query_frame_target_geometry",
+        "answer_source": "nerve_target_geometry",
+        "parameters": {
+          "runtime_query_frame": "t_hat from the first valid model Yes",
+          "correct_choice": "the overlay rendered from the QA-eligible target geometry at the actual runtime query frame",
+          "skip_rule": "skip S4 only when the actual query frame lacks complete eligible target geometry; never substitute another frame"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "asset_policy": {
+        "asset_type": "nerve_target_overlay_with_reference_frame",
+        "target_frame_policy": "runtime_query_frame",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true,
+          "reference_asset_frame": "query.frame",
+          "choice_assets": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "choice_base_frame": "query.frame",
+          "require_same_dimensions_and_visual_treatment": true,
+          "runtime_lookup_key": "video_id+query.frame+asset_type",
+          "runtime_materialization": "deterministic_on_demand_cache",
+          "cache_key": "video_id+query.frame+asset_type",
+          "ineligible_query_frame_behavior": "skip_s4_without_frame_substitution",
+          "allowed_consistency": [
+            "consistent_positive"
+          ]
+        }
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence_and_assets"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p3_s4_event_overlay",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p3.no_needle_p3_s4_event_overlay.v1",
+          "state_key": "target_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p3_s5_action",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "target_localization_action",
+      "trigger_policy_id": "p3.brachial.no_needle_high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_geometry",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据截至当前时刻的画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images available up to the current time, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查目标神经区域",
+              "en": "Continue scanning the target-nerve region"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录目标神经位置",
+              "en": "Freeze the current frame and record the target-nerve location"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前定位尝试，重新扫查目标神经区域",
+              "en": "Stop the current localization attempt and rescan the target-nerve region"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "apply_target_localization_action_policy_at_runtime_query_frame",
+        "answer_source": "nerve_target_geometry+nerve_target_temporal_window",
+        "canonical_mapping": {
+          "known_current_state_not_stable": "A",
+          "stable_localizable": "B",
+          "missing_conflicting_or_unknown_evidence": "A"
+        },
+        "parameters": {
+          "runtime_query_frame": "t_hat from the first valid model Yes",
+          "decision_order": [
+            "if evidence at q is missing/conflicting/unknown -> A",
+            "else if S_q=1 -> B",
+            "else -> A"
+          ],
+          "forbidden_gold": [
+            "D"
+          ],
+          "prohibit_gold_confirmation_answer_reuse": true
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "brachial_plexus_target",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "implementation_status": "requires_derived_evidence",
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p3_s5_action",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p3.no_needle_p3_s5_action.v1",
+          "state_key": "target_localization_action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为继续扫查目标神经区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Continue scanning the target-nerve region."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为冻结当前帧并记录目标神经位置。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Freeze the current frame and record the target-nerve location."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为停止当前定位尝试，重新扫查目标神经区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Stop the current localization attempt and rescan the target-nerve region."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p4_w1_whether",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W1",
+      "question_type": "future_occurrence",
+      "task_variant": "future_target_occurrence",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "根据过去 13 帧扫查画面，接下来 12 帧内是否会首次确认目标神经已连续稳定可定位 4 帧？",
+        "en": "Based on the past 13 scan frames, will the target nerve first be confirmed as continuously and stably localizable for 4 frames within the next 12 frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "会",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "不会",
+              "en": "No"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "future_target_occurs_within_horizon",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "positive_option": "A",
+          "negative_option": "B"
+        }
+      },
+      "scope": {
+        "target_type": "brachial_plexus_target_view",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p4_w1_whether",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p4.no_needle_p4_w1_whether.v1",
+          "state_key": "future_target_occurrence",
+          "state_label": {
+            "zh": "未来目标事件",
+            "en": "Future target occurrence"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内会首次确认目标神经已连续稳定可定位 4 帧。",
+                "en": "The prior stage concluded that the target nerve will first be confirmed as continuously and stably localizable for 4 frames within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内不会首次确认目标神经已连续稳定可定位 4 帧。",
+                "en": "The prior stage concluded that the target nerve will not first be confirmed as continuously and stably localizable for 4 frames within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p4_w1_whether",
+      "enabled": false,
+      "protocol": "P4",
+      "forecast_step": "W1",
+      "question_type": "future_occurrence",
+      "task_variant": "future_target_occurrence",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_temporal_window",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "根据过去 13 帧扫查画面，接下来 12 帧内是否会出现针路与目标神经关系清晰的视图？",
+        "en": "Based on the past 13 scan frames, will a view with a clear needle-to-target relationship appear within the next 12 frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "会",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "不会",
+              "en": "No"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "future_target_occurs_within_horizon",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "positive_option": "A",
+          "negative_option": "B"
+        }
+      },
+      "scope": {
+        "target_type": "brachial_plexus_target_view",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p4_w1_whether",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p4.with_needle_p4_w1_whether.v1",
+          "state_key": "future_target_occurrence",
+          "state_label": {
+            "zh": "未来目标事件",
+            "en": "Future target occurrence"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内会首次确认目标神经已连续稳定可定位 4 帧。",
+                "en": "The prior stage concluded that the target nerve will first be confirmed as continuously and stably localizable for 4 frames within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内不会首次确认目标神经已连续稳定可定位 4 帧。",
+                "en": "The prior stage concluded that the target nerve will not first be confirmed as continuously and stably localizable for 4 frames within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p4_w2_when",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W2",
+      "question_type": "time_to_target",
+      "task_variant": "future_target_onset_bin",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "目标神经首次达到连续稳定可定位 4 帧的确认时刻位于接下来的哪个帧范围？",
+        "en": "In which upcoming frame range will the target nerve first be confirmed as continuously and stably localizable for 4 frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "接下来第 1-4 帧",
+              "en": "Upcoming frames 1-4"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "接下来第 5-8 帧",
+              "en": "Upcoming frames 5-8"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "接下来第 9-12 帧",
+              "en": "Upcoming frames 9-12"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "bin_first_future_target_onset",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "bins_seconds": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              1.0,
+              2.0
+            ],
+            [
+              2.0,
+              3.0
+            ]
+          ]
+        },
+        "gated_by": "no_needle_p4_w1_whether",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "scope": {
+        "target_type": "brachial_plexus_target_view",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p4_w2_when",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p4.no_needle_p4_w2_when.v1",
+          "state_key": "future_target_onset_bin",
+          "state_label": {
+            "zh": "预测到达区间",
+            "en": "Predicted arrival range"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：目标神经连续稳定可定位 4 帧的首次确认的时刻位于接下来第 1-4 帧。",
+                "en": "The prior stage placed the first confirmation that the target nerve is continuously and stably localizable for 4 frames in upcoming frames 1-4."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：目标神经连续稳定可定位 4 帧的首次确认的时刻位于接下来第 5-8 帧。",
+                "en": "The prior stage placed the first confirmation that the target nerve is continuously and stably localizable for 4 frames in upcoming frames 5-8."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：目标神经连续稳定可定位 4 帧的首次确认的时刻位于接下来第 9-12 帧。",
+                "en": "The prior stage placed the first confirmation that the target nerve is continuously and stably localizable for 4 frames in upcoming frames 9-12."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p4_w2_when",
+      "enabled": false,
+      "protocol": "P4",
+      "forecast_step": "W2",
+      "question_type": "time_to_target",
+      "task_variant": "future_target_onset_bin",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_temporal_window",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "针路与目标神经关系清晰的视图最早位于接下来的哪个帧范围？",
+        "en": "In which upcoming frame range will a view with a clear needle-to-target relationship first appear?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "接下来第 1-4 帧",
+              "en": "Upcoming frames 1-4"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "接下来第 5-8 帧",
+              "en": "Upcoming frames 5-8"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "接下来第 9-12 帧",
+              "en": "Upcoming frames 9-12"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "bin_first_future_target_onset",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "bins_seconds": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              1.0,
+              2.0
+            ],
+            [
+              2.0,
+              3.0
+            ]
+          ]
+        },
+        "gated_by": "with_needle_p4_w1_whether",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "scope": {
+        "target_type": "brachial_plexus_target_view",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p4_w2_when",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p4.with_needle_p4_w2_when.v1",
+          "state_key": "future_target_onset_bin",
+          "state_label": {
+            "zh": "预测到达区间",
+            "en": "Predicted arrival range"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：目标神经连续稳定可定位 4 帧的首次确认的时刻位于接下来第 1-4 帧。",
+                "en": "The prior stage placed the first confirmation that the target nerve is continuously and stably localizable for 4 frames in upcoming frames 1-4."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：目标神经连续稳定可定位 4 帧的首次确认的时刻位于接下来第 5-8 帧。",
+                "en": "The prior stage placed the first confirmation that the target nerve is continuously and stably localizable for 4 frames in upcoming frames 5-8."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：目标神经连续稳定可定位 4 帧的首次确认的时刻位于接下来第 9-12 帧。",
+                "en": "The prior stage placed the first confirmation that the target nerve is continuously and stably localizable for 4 frames in upcoming frames 9-12."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "no_needle_p4_w3_what",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W3",
+      "question_type": "future_target_selection",
+      "task_variant": "future_target_view_selection",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "nerve_target_temporal_window",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "以下哪张候选图是该序列在接下来 12 帧内实际到达的首次稳定可定位确认帧？",
+        "en": "Which candidate image is the first stable-localizability confirmation frame actually reached within the next 12 frames of this sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "候选图 A",
+              "en": "Candidate image A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "候选图 B",
+              "en": "Candidate image B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_actual_future_target_frame",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "candidate_count": 2
+        },
+        "gated_by": "no_needle_p4_w2_when",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "asset_policy": {
+        "asset_type": "future_target_frame_candidates",
+        "target_frame_policy": "first_stable_localizable_confirmation_frame",
+        "candidate_count": 2,
+        "choice_assignment": "deterministic_seeded_shuffle",
+        "parameters": {
+          "hard_negative_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback",
+          "strip_metadata_overlays": true,
+          "forbid_split_leakage": true
+        }
+      },
+      "scope": {
+        "target_type": "brachial_plexus_target_view",
+        "track": "nerve_target_no_needle_mask"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "no_needle_p4_w3_what",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_no_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p4.no_needle_p4_w3_what.v1",
+          "state_key": "future_target_view_selection",
+          "state_label": {
+            "zh": "未来目标图像",
+            "en": "Future target image"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内目标神经连续稳定可定位 4 帧的首次确认对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to the first confirmation that the target nerve is continuously and stably localizable for 4 frames within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内目标神经连续稳定可定位 4 帧的首次确认对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to the first confirmation that the target nerve is continuously and stably localizable for 4 frames within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "with_needle_p4_w3_what",
+      "enabled": false,
+      "protocol": "P4",
+      "forecast_step": "W3",
+      "question_type": "future_target_selection",
+      "task_variant": "future_target_view_selection",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "needle_target_temporal_window",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "以下哪张候选图是该序列在接下来 12 帧内实际出现的针路与目标神经关系清晰的视图？",
+        "en": "Which candidate image is the view with a clear needle-to-target relationship actually appearing within the next 12 frames of this sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "候选图 A",
+              "en": "Candidate image A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "候选图 B",
+              "en": "Candidate image B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_actual_future_target_frame",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "candidate_count": 2
+        },
+        "gated_by": "with_needle_p4_w2_when",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "asset_policy": {
+        "asset_type": "future_target_frame_candidates",
+        "target_frame_policy": "first_stable_future_target_frame",
+        "candidate_count": 2,
+        "choice_assignment": "deterministic_seeded_shuffle",
+        "parameters": {
+          "hard_negative_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback",
+          "strip_metadata_overlays": true,
+          "forbid_split_leakage": true
+        }
+      },
+      "scope": {
+        "target_type": "brachial_plexus_target_view",
+        "track": "nerve_target_with_needle_mask"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "with_needle_p4_w3_what",
+        "propagate_answer": true,
+        "branch_id": "nerve_target_with_needle_mask",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "brachial_plexus_us.p4.with_needle_p4_w3_what.v1",
+          "state_key": "future_target_view_selection",
+          "state_label": {
+            "zh": "未来目标图像",
+            "en": "Future target image"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内目标神经连续稳定可定位 4 帧的首次确认对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to the first confirmation that the target nerve is continuously and stably localizable for 4 frames within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内目标神经连续稳定可定位 4 帧的首次确认对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to the first confirmation that the target nerve is continuously and stably localizable for 4 frames within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "template_schema_version": "qa_template_schema_v2",
+  "template_schema_ref": "configs/benchmark_v1.4/qa_template_schema_v2.json",
+  "trigger_policy_registry_ref": "configs/benchmark_v1.4/trigger_policies_v2.json"
+}

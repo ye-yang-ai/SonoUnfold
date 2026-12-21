@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/qa_record.schema.json",
+  "title": "UTEval 1.5 static QA record",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "qa_id",
+    "dataset_id",
+    "video_id",
+    "language",
+    "split",
+    "protocol",
+    "stage",
+    "chain_id",
+    "template_id",
+    "response_type",
+    "question",
+    "choices",
+    "answer",
+    "query",
+    "runtime_input",
+    "gold_derivation",
+    "build_policy_id",
+    "audit",
+    "cot"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "qa_record.v1"
+    },
+    "qa_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dataset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "video_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "enum": [
+        "en",
+        "zh"
+      ]
+    },
+    "split": {
+      "enum": [
+        "train",
+        "test"
+      ]
+    },
+    "protocol": {
+      "enum": [
+        "P1",
+        "P2",
+        "P4"
+      ]
+    },
+    "stage": {
+      "enum": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "W1",
+        "W2",
+        "W3",
+        "S5"
+      ]
+    },
+    "chain_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "template_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "response_type": {
+      "enum": [
+        "single_choice",
+        "numeric_interval"
+      ]
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "choices": {
+      "type": "object",
+      "minProperties": 2,
+      "propertyNames": {
+        "pattern": "^[A-Z]$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "answer": {
+      "type": "string",
+      "pattern": "^[A-Z]$"
+    },
+    "query": {
+      "type": "object"
+    },
+    "runtime_input": {
+      "type": "object",
+      "required": [
+        "input_mode",
+        "frame_manifest",
+        "visible_frame_start",
+        "visible_frame_end",
+        "offline_selection_metadata_visible_to_model"
+      ],
+      "properties": {
+        "input_mode": {
+          "enum": [
+            "full_video",
+            "causal_prefix",
+            "fixed_history_window"
+          ]
+        },
+        "frame_manifest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "visible_frame_start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "visible_frame_end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offline_selection_metadata_visible_to_model": {
+          "const": false
+        },
+        "designated_frames": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "role",
+              "frame_index",
+              "path"
+            ]
+          }
+        },
+        "sampled_frames": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "frame_index",
+              "path"
+            ]
+          }
+        }
+      }
+    },
+    "gold_derivation": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "build_policy_id": {
+      "const": "uteval15.static_p1_p2_p4.v1"
+    },
+    "audit": {
+      "type": "object",
+      "required": [
+        "artifact_stage",
+        "qa_content_frozen",
+        "release_eligible"
+      ],
+      "properties": {
+        "artifact_stage": {
+          "const": "qa_final"
+        },
+        "qa_content_frozen": {
+          "const": true
+        },
+        "release_eligible": {
+          "const": false
+        }
+      }
+    },
+    "cot": {
+      "type": "object",
+      "required": [
+        "stage",
+        "propagate_answer",
+        "state_projection",
+        "state_projection_digest"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "S1",
+            "S2",
+            "S3",
+            "S4",
+            "W1",
+            "W2",
+            "W3",
+            "S5"
+          ]
+        },
+        "propagate_answer": {
+          "const": true
+        },
+        "state_projection": {
+          "type": "object"
+        },
+        "state_projection_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "protocol": {
+            "const": "P1"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runtime_input": {
+            "properties": {
+              "input_mode": {
+                "const": "full_video"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "protocol": {
+            "const": "P2"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runtime_input": {
+            "properties": {
+              "input_mode": {
+                "const": "causal_prefix"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "protocol": {
+            "const": "P4"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runtime_input": {
+            "required": [
+              "sampled_frames"
+            ],
+            "properties": {
+              "input_mode": {
+                "const": "fixed_history_window"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

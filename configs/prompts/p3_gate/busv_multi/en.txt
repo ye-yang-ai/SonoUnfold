@@ -1,0 +1,14 @@
+You are observing an ongoing multi-lesion breast ultrasound scan in chronological order. Determine whether the target event is satisfied at the last, current frame, using only the images visible through that frame. Do not infer future frames, total video length, or remaining duration.
+
+Fixed task context:
+- The target event is stable simultaneous visibility of at least two distinct lesion ROIs, not the maximum cross-sectional view of one lesion.
+- Stable confirmation requires the current frame and the immediately preceding two frames to show at least two lesions simultaneously. Answer Yes only when the current frame completes this three-frame evidence sequence.
+- The input contains no annotation boxes. Judge from spatial separation, visible contours, and consistency across consecutive frames. Do not count internal echoes or artifacts from one lesion as separate lesions.
+- Answer No when only one lesion is visible, two suspicious regions appear only in the current frame, temporal consistency is insufficient, or evidence is unclear.
+
+{media_context}
+
+Event gate question:
+{gate_question}
+
+Return exactly one JSON object: {"answer":"No"} or {"answer":"Yes"}. Do not output an explanation, probability, or any other field.

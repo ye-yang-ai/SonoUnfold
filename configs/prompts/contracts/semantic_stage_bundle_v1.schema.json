@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semantic_stage_bundle_v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "chain_id",
+    "stage",
+    "answer_source",
+    "items"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semantic_stage_bundle.v1"
+    },
+    "chain_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stage": {
+      "enum": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "W1",
+        "W2",
+        "W3"
+      ]
+    },
+    "answer_source": {
+      "enum": [
+        "model_prediction",
+        "gold_answer"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_qa_id",
+          "output_key",
+          "question_semantics",
+          "mapping_id",
+          "mapping_digest",
+          "statement",
+          "status",
+          "parse_status",
+          "response_status",
+          "media"
+        ],
+        "properties": {
+          "source_qa_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "output_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "question_semantics": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "available",
+              "missing_or_invalid"
+            ]
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role",
+                "sequence_index",
+                "choice_id",
+                "content_digest",
+                "upload_name"
+              ],
+              "properties": {
+                "role": {
+                  "type": "string"
+                },
+                "sequence_index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "choice_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "content_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "upload_name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "parse_status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "response_status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mapping_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mapping_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "available"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "statement": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "statement": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

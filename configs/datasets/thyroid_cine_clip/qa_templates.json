@@ -1,0 +1,2724 @@
+{
+  "dataset": "thyroid_cine_clip",
+  "version": "thyroid_qa_templates_v1",
+  "status": "design_confirmed",
+  "qa_generation_status": "automatic_rule_gold_generated",
+  "confirmed_decisions": {
+    "accepted_on": "2026-09-14",
+    "peak_trigger": {
+      "decision": "accepted",
+      "policy_id": "peak_mask_area_window_95pct",
+      "rule": "Use the longest contiguous run with mask_area_pixels >= 0.95 * sequence maximum; choose the maximum-area frame in that run, with earliest-frame tie break."
+    },
+    "reference_frame": {
+      "decision": "accepted_as_offline_roi_reference",
+      "policy_id": "thyroid_cine_clip_max_mask_area_earliest_v1",
+      "rule": "Select the frame with the largest nonempty lesion mask area in the full video; break ties by earliest frame index. This is the offline P1 reference and P3 gold confirmation frame c, not a clinically validated standard plane."
+    },
+    "area_questions": {
+      "decision": "converted_to_visible_qa",
+      "offline_fields": [
+        "mask_area_pixels",
+        "bbox_area_pixels",
+        "mask_fill_ratio",
+        "temporal comparisons"
+      ],
+      "runtime_rule": "Do not ask the model for numeric mask/bbox areas or hidden area thresholds. Use visible-frame comparisons, candidate visual assets, or visually reviewed workflow actions."
+    },
+    "p4": {
+      "decision": "accepted",
+      "scope": "nonclinical_roi_annotation_workflow",
+      "caveat": "Actions are benchmark-normalized ROI recording decisions, not source-recorded probe or clinical decisions."
+    },
+    "runtime_visibility_refactor": {
+      "decision": "accepted",
+      "rule": "Mask-dependent designs were converted to visible-frame comparison, candidate-asset selection, or visible workflow action. Mask/bbox/area values are offline-only and cannot be required model inputs."
+    }
+  },
+  "task_axis": "thyroid lesion cine-clip understanding",
+  "language": "zh",
+  "response_type_default": "single_choice",
+  "enabled_protocols": [
+    "P1",
+    "P2",
+    "P3",
+    "P4"
+  ],
+  "deferred_protocols": {
+    "clinical_p4": "The provisional P4 templates below describe an annotation/ROI review workflow only. They do not claim that the source data records probe motion, clinical scan adequacy, freeze, measure, report, or abstention decisions."
+  },
+  "evidence_contract": {
+    "acquisition_view_label": {
+      "scope": "video",
+      "supports": [
+        "S1 scan context"
+      ],
+      "fields": [
+        "side",
+        "plane",
+        "organ",
+        "region",
+        "sweep_direction",
+        "raw_label_text"
+      ],
+      "runtime_visibility": "offline-only metadata for gold/audit; raw source labels are never model inputs"
+    },
+    "lesion_segmentation": {
+      "scope": "frame",
+      "supports": [
+        "offline frame selection and gold audit",
+        "S4 spatial grounding via candidate overlays",
+        "visible-frame S3/S5 question construction"
+      ],
+      "fields": [
+        "mask_path",
+        "bbox",
+        "mask_area_pixels",
+        "bbox_area_pixels",
+        "mask_fill_ratio",
+        "centroid_xy"
+      ],
+      "runtime_visibility": "offline-only evidence for gold/audit; candidate overlays derived from it are visible only when all options are supplied"
+    },
+    "lesion_roi_sequence_summary": {
+      "scope": "video",
+      "supports": [
+        "offline frame selection and gold audit",
+        "visible-frame temporal/question construction"
+      ],
+      "fields": [
+        "num_frames",
+        "mask_nonempty_ratio",
+        "lesion_area_min_pixels",
+        "lesion_area_median_pixels",
+        "lesion_area_max_pixels"
+      ],
+      "runtime_visibility": "offline-only evidence; summary statistics are never model inputs"
+    },
+    "lesion_max_area_reference_frame": {
+      "scope": "frame",
+      "supports": [
+        "P1 offline representative-frame selection and audit",
+        "P3 evaluator-only gold confirmation frame c"
+      ],
+      "fields": [
+        "frame_path",
+        "mask_path",
+        "source_frame_index",
+        "mask_area_pixels",
+        "selection_policy_id"
+      ],
+      "runtime_visibility": "offline-only selection metadata; the selected raw frame must be explicitly supplied to the model"
+    }
+  },
+  "generation_constraints": {
+    "do_not_infer": [
+      "thyroid disease diagnosis",
+      "nodule malignancy",
+      "probe movement or operator intent",
+      "clinical standard-plane adequacy from maximum mask area alone",
+      "clinical measurement in millimeters"
+    ],
+    "s2_policy": "P1 uses full-video high-information coverage, P2 uses current-to-prefix-peak ratio, and P3 uses causal high-area suffix support. All are derived from offline mask areas with fixed thresholds.",
+    "s3_policy": "P1 peak phase, P2 designated-frame comparison, and P3 current-to-previous-prefix-peak refresh are derived from offline mask areas. Pixel values and selection reasons are not model inputs.",
+    "s4_asset_policy": "Mask-overlay questions expose exactly two equivalently rendered candidates on the designated source frame; construction evidence and gold stay offline.",
+    "s5_policy": "P1-P3 S5 answers are deterministic benchmark workflow mappings from the corresponding S2 rule state. They are nonclinical actions; hidden mask values remain evaluator-only.",
+    "area_binning_policy": "fixed_mask_area_pixels_dataset_v1 uses [0, 26370], (26370, 50747], (50747, 93496], and (93496, +infinity) for causal mask-area questions. These provisional thresholds are calibrated from the current full inventory and should be recalibrated on train only after splits are assigned.",
+    "bbox_area_binning_policy": "fixed_bbox_area_pixels_dataset_v1 uses [0, 34929], (34929, 66300], (66300, 123285], and (123285, +infinity). These provisional thresholds are calibrated from the current full inventory and should be recalibrated on train only after splits are assigned.",
+    "peak_window_policy": "peak_mask_area_window_95pct selects the longest contiguous run with mask_area_pixels >= 0.95 * sequence maximum; representative frame is the maximum-area frame in that run, with earliest-frame tie break. This remains separate from the full-video maximum-area reference frame.",
+    "reference_frame_policy": "thyroid_cine_clip_max_mask_area_earliest_v1 selects the full-video maximum nonempty mask area with earliest-frame tie break. It supplies P1 representative assets and the evaluator-only P3 confirmation frame c. It does not assert clinical standard-plane adequacy.",
+    "p3_online_policy": "p3.thyroid.high_mask_area_onset uses the first frame in the contiguous interval whose mask area is at least 90% of the sequence maximum. The threshold and future frames remain evaluator-only.",
+    "p4_trigger_policy": "roi_annotation_decision_point selects the earliest frame at which a human reviewer, using only the visible prefix [0, t], marks a change in ROI recordability state (not_recordable, recordable, or ambiguous). If no state change is marked, use the final frame as a fallback decision point. The decision annotation and its state are offline gold metadata; P4 runtime input remains the visible prefix through query.frame.",
+    "p4_action_policy": "P4 action answers must be based on visible current/prior frames and human-reviewed workflow criteria. Hidden mask area, bbox validity, prefix medians, and limited_view flags may audit or select frames offline but cannot determine the model input or answer directly."
+  },
+  "template_tiers": {
+    "primary": [
+      "p1_s1_task_context",
+      "p1_s1_view_context",
+      "p1_s1_region",
+      "p1_s2_roi_coverage",
+      "p1_s4_mask_overlay",
+      "p1_s4_lesion_quadrant",
+      "p2_s1_view_context",
+      "p2_s2_roi_readiness",
+      "p2_s4_mask_overlay",
+      "p2_s5_roi_action",
+      "p3_s1_view_context",
+      "p3_s2_roi_trigger_readiness",
+      "p3_s4_mask_overlay",
+      "p3_s5_roi_action",
+      "p4_w1_whether",
+      "p4_w2_when",
+      "p4_w3_what"
+    ],
+    "advanced": [
+      "p1_s3_peak_area_phase",
+      "p2_s3_area_vs_prefix",
+      "p3_s3_relative_area_change"
+    ]
+  },
+  "templates": [
+    {
+      "template_id": "p1_s1_task_context",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "ultrasound_task_context",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "acquisition_view_label",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "这段单目标序列最符合哪类超声任务语境？",
+        "en": "Which ultrasound task context best fits this single-target sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "甲状腺局灶病灶的定位与 ROI 记录",
+              "en": "Thyroid focal-lesion localization and ROI recording"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "甲状腺弥漫性实质改变评估",
+              "en": "Assessment of diffuse thyroid parenchymal changes"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "甲状腺彩色多普勒血流评估",
+              "en": "Thyroid color Doppler flow assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "超声引导下穿刺操作",
+              "en": "Ultrasound-guided needle procedure"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "thyroid_focal_roi_task_context_v1",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "offline_only_use": "Dataset scope and focal-lesion evidence determine option A; source labels and masks are not model inputs.",
+          "answerability_basis": "visible full video showing a focal thyroid target rather than a diffuse, Doppler, or needle-guidance task"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "the full video is supplied without source acquisition text or hidden annotations",
+          "the task context must be visually answerable; otherwise skip"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "skip_policy": "skip_if_focal_target_not_visually_identifiable",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "extensions": {
+        "evaluation_role": "introductory_context_report_separately_due_to_dataset_constant_answer"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s1_task_context",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p1.p1_s1_task_context.v1",
+          "state_key": "ultrasound_task_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为甲状腺局灶病灶的定位与 ROI 记录。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Thyroid focal-lesion localization and ROI recording."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为甲状腺弥漫性实质改变评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Assessment of diffuse thyroid parenchymal changes."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为甲状腺彩色多普勒血流评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Thyroid color Doppler flow assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为超声引导下穿刺操作。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Ultrasound-guided needle procedure."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s1_view_context",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "context",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "acquisition_view_label",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "这段甲状腺超声 cine-clip 最符合哪种采集视图？",
+        "en": "Which acquisition view best describes this thyroid ultrasound cine-clip?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "右侧横断面",
+              "en": "Right transverse view"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "右侧纵断面",
+              "en": "Right longitudinal view"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "左侧横断面",
+              "en": "Left transverse view"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "左侧纵断面",
+              "en": "Left longitudinal view"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "thyroid_side_plane_mapping_v1",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "offline_only_use": "Hidden annotations may be used only for frame/candidate construction and gold audit; they are not required model inputs.",
+          "answerability_basis": "visual inspection of the supplied full video"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "raw frames needed by the query are explicitly provided or designated",
+          "no mask, bbox, area value, evidence JSONL, or source metadata is provided"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "skip_policy": "skip_if_side_or_plane_missing_or_conflicted",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 2,
+        "output_key": "p1_s1_view_context",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p1.p1_s1_view_context.v1",
+          "state_key": "context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为右侧横断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Right transverse view."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为右侧纵断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Right longitudinal view."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为左侧横断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Left transverse view."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为左侧纵断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Left longitudinal view."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s1_region",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "anatomic_region",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "acquisition_view_label",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "从完整扫查视频观察到的采集范围，最符合甲状腺哪个区域？",
+        "en": "Based on the full sweep video, which thyroid region best matches the observed acquisition range?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "上部",
+              "en": "Superior"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "中部",
+              "en": "Middle"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "下部",
+              "en": "Inferior"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "峡部",
+              "en": "Isthmus"
+            }
+          },
+          {
+            "id": "E",
+            "text": {
+              "zh": "中下部",
+              "en": "Mid-inferior"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "thyroid_region_mapping_v1",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "offline_only_use": "Hidden annotations may be used only for frame/candidate construction and gold audit; they are not required model inputs.",
+          "answerability_basis": "visual inspection of the supplied full sweep video"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "raw frames needed by the query are explicitly provided or designated",
+          "no mask, bbox, area value, evidence JSONL, or source metadata is provided"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "skip_policy": "skip_if_region_missing_or_conflicted",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 3,
+        "output_key": "p1_s1_region",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p1.p1_s1_region.v1",
+          "state_key": "anatomic_region",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为上部。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Superior."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为中部。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Middle."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为下部。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Inferior."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为峡部。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Isthmus."
+              }
+            },
+            "E": {
+              "value": "E",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为中下部。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Mid-inferior."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s2_roi_coverage",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S2",
+      "question_type": "temporal_coverage",
+      "task_variant": "high_information_frame_coverage",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_roi_sequence_summary",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "从整段视频看，病灶高信息量帧的覆盖程度和连续性如何？",
+        "en": "Across the full video, how extensive and continuous is the coverage of high-information lesion frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "高：高信息量帧覆盖充分且连续",
+              "en": "High: high-information frames have sufficient and continuous coverage"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "部分：高信息量帧有一定覆盖和连续区间",
+              "en": "Partial: high-information frames have some coverage and a continuous interval"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "低：高信息量帧覆盖较少或不连续",
+              "en": "Low: high-information frames have sparse or discontinuous coverage"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "证据不完整，无法按规则计算",
+              "en": "Evidence is incomplete and the rule cannot be computed"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "p1_high_information_coverage_v1",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "high_information_area_ratio": 0.8,
+          "high_answer": "coverage >= 0.50 and longest_run_ratio >= 0.25",
+          "partial_answer": "otherwise, coverage >= 0.20 and longest_run_ratio >= 0.10",
+          "low_answer": "all other complete sequences",
+          "offline_only_use": "Mask areas derive gold and are never model inputs."
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "raw frames needed by the query are explicitly provided or designated",
+          "no mask, bbox, area value, evidence JSONL, or source metadata is provided"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "skip_policy": "skip_if_single_class_or_summary_conflicted",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "extensions": {
+        "adequacy_scope": "roi_annotation_coverage"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s2_roi_coverage",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p1.p1_s2_roi_coverage.v1",
+          "state_key": "high_information_frame_coverage",
+          "state_label": {
+            "zh": "时序覆盖",
+            "en": "Temporal coverage"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问证据的覆盖情况为高：高信息量帧覆盖充分且连续。",
+                "en": "The prior stage characterized the requested evidence coverage across the complete video as follows: High: high-information frames have sufficient and continuous coverage."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问证据的覆盖情况为部分：高信息量帧有一定覆盖和连续区间。",
+                "en": "The prior stage characterized the requested evidence coverage across the complete video as follows: Partial: high-information frames have some coverage and a continuous interval."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问证据的覆盖情况为低：高信息量帧覆盖较少或不连续。",
+                "en": "The prior stage characterized the requested evidence coverage across the complete video as follows: Low: high-information frames have sparse or discontinuous coverage."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问证据的覆盖情况为证据不完整，无法按规则计算。",
+                "en": "The prior stage characterized the requested evidence coverage across the complete video as follows: Evidence is incomplete and the rule cannot be computed."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s3_peak_area_phase",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S3",
+      "question_type": "temporal_phase",
+      "task_variant": "max_visible_extent_phase",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_roi_sequence_summary",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "病灶可见截面最大的一帧位于视频的哪个阶段？",
+        "en": "In which third of the video is the frame with the largest visible lesion cross-section?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "前 1/3",
+              "en": "First third"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "中 1/3",
+              "en": "Middle third"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "后 1/3",
+              "en": "Last third"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "max_mask_area_frame_phase_with_cross_phase_margin",
+        "answer_source": "lesion_segmentation.mask_area_pixels",
+        "parameters": {
+          "phase_index": "min(2, floor(3 * frame_index / num_frames))",
+          "tie_break": "earliest_frame_index",
+          "cross_phase_margin": 0.05,
+          "skip_rule": "skip if the next-largest phase maximum is at least 0.95 times the full-video maximum or any mask is missing/empty",
+          "offline_only_use": "Mask areas derive the gold and determine ambiguity skips, but are not model inputs.",
+          "answerability_basis": "visible comparison across the supplied full video"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_visible_with_derived_gold",
+        "runtime_input_requirements": [
+          "the complete video is provided with frame order preserved",
+          "no mask areas, reference-frame indices, or selection reasons are provided"
+        ],
+        "implementation_status": "derived_area_gold_available",
+        "skip_policy": "skip_if_cross_phase_peak_margin_under_5pct_or_mask_incomplete",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "extensions": {
+        "phase_definition": "three_equal_frame_index_thirds",
+        "tie_policy": "earliest_frame_index",
+        "offline_selection_metric": "mask_area_pixels (offline only)",
+        "gold_builder": "scripts/datasets/thyroid_cine_clip/build_area_gold.py"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s3_peak_area_phase",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p1.p1_s3_peak_area_phase.v1",
+          "state_key": "max_visible_extent_phase",
+          "state_label": {
+            "zh": "时序阶段",
+            "en": "Temporal phase"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问事件所处阶段为前 1/3。",
+                "en": "The prior stage characterized the requested event phase across the complete video as follows: First third."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问事件所处阶段为中 1/3。",
+                "en": "The prior stage characterized the requested event phase across the complete video as follows: Middle third."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问事件所处阶段为后 1/3。",
+                "en": "The prior stage characterized the requested event phase across the complete video as follows: Last third."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s4_mask_overlay",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "mask_overlay",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_max_area_reference_frame",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "以下哪个 mask 叠加图与当前代表帧中的病灶位置和轮廓一致？",
+        "en": "Which mask overlay matches the lesion location and contour in the current representative frame?",
+        "legend": {
+          "zh": "黄色区域表示该帧的病灶 mask；只有一个选项与原始帧中的病灶空间位置和轮廓一致。",
+          "en": "The yellow region represents the lesion mask for the frame; only one option matches the lesion location and contour in the original frame."
+        }
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "deterministic_overlay_geometry",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "offline_only_use": "Hidden annotations may be used only for frame/candidate construction and gold audit; they are not required model inputs.",
+          "answerability_basis": "visual comparison between the explicitly supplied target frame and all supplied candidate overlays"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "asset_policy": {
+        "asset_type": "overlay_candidates",
+        "candidate_count": 2,
+        "choice_assignment": "random_permutation_with_recorded_answer_id",
+        "parameters": {
+          "policy_id": "mask_alignment_overlay_v1"
+        }
+      },
+      "generation_constraints": {
+        "status": "active_visible_input",
+        "runtime_input_requirements": [
+          "explicit target frame is provided",
+          "both candidate overlays A-B are provided together",
+          "no gold mask, bbox, evidence JSONL, or source metadata is provided",
+          "the offline trigger/representative-frame selection rule is not sent to the model"
+        ],
+        "implementation_status": "requires_derived_evidence_and_assets",
+        "trigger_visibility": "offline_only",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "extensions": {
+        "target_frame_policy": "thyroid_cine_clip_max_mask_area_earliest_v1"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s4_mask_overlay",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p1.p1_s4_mask_overlay.v1",
+          "state_key": "mask_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s4_lesion_quadrant",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "spatial_five_region",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_max_area_reference_frame",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "在给定目标帧中，病灶区域的中心点位于哪个图像区域？",
+        "en": "In the given target frame, which image region contains the center of the lesion region?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "左上",
+              "en": "Upper left"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "右上",
+              "en": "Upper right"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "左下",
+              "en": "Lower left"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "右下",
+              "en": "Lower right"
+            }
+          },
+          {
+            "id": "E",
+            "text": {
+              "zh": "正中间",
+              "en": "Center"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "image_five_region_center_20pct_v1",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "center_rule": "E when normalized centroid x and y are both within inclusive [0.4, 0.6]; otherwise use image midlines for A-D.",
+          "offline_only_use": "Hidden annotations may be used only for frame/candidate construction and gold audit; they are not required model inputs.",
+          "answerability_basis": "visible lesion location in the supplied target frame"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "raw frames needed by the query are explicitly provided or designated",
+          "no mask, bbox, area value, evidence JSONL, or source metadata is provided",
+          "the offline trigger/representative-frame selection rule is not sent to the model"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "trigger_visibility": "offline_only",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "extensions": {
+        "target_frame_policy": "thyroid_cine_clip_max_mask_area_earliest_v1",
+        "spatial_rule": "Center takes precedence when the lesion centroid lies in the central 20% of both image width and height; otherwise use image midlines for the four quadrants. Skip visually ambiguous boundaries.",
+        "center_box_normalized_xyxy": [
+          0.4,
+          0.4,
+          0.6,
+          0.6
+        ]
+      },
+      "cot": {
+        "stage_item_order": 2,
+        "output_key": "p1_s4_lesion_quadrant",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p1.p1_s4_lesion_quadrant.v1",
+          "state_key": "spatial_five_region",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为左上。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Upper left."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为右上。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Upper right."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为左下。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Lower left."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为右下。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Lower right."
+              }
+            },
+            "E": {
+              "value": "E",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为正中间。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Center."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s1_view_context",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "context",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "acquisition_view_label",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "这段视频最符合哪种甲状腺超声采集视图？",
+        "en": "Which thyroid ultrasound acquisition view best matches this video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "右侧横断面",
+              "en": "Right transverse view"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "右侧纵断面",
+              "en": "Right longitudinal view"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "左侧横断面",
+              "en": "Left transverse view"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "左侧纵断面",
+              "en": "Left longitudinal view"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "thyroid_side_plane_mapping_v1",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "offline_only_use": "Required evidence is for offline target selection, candidate construction, gold generation, or audit only; it is not a model input.",
+          "answerability_basis": "visual inspection of the supplied frames"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "raw frames needed by the query are explicitly provided or designated",
+          "no mask, bbox, area value, evidence JSONL, or source metadata is provided"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "skip_policy": "skip_if_side_or_plane_missing_or_conflicted",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s1_view_context",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p2.p2_s1_view_context.v1",
+          "state_key": "context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为右侧横断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Right transverse view."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为右侧纵断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Right longitudinal view."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为左侧横断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Left transverse view."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为左侧纵断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Left longitudinal view."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s2_roi_readiness",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S2",
+      "question_type": "visual_temporal_comparison",
+      "task_variant": "current_visible_extent_vs_prefix_maximum",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "与参考帧中的病灶显示相比，当前帧中的可见病灶范围如何？",
+        "en": "How does the visible lesion extent in the current frame compare with the lesion display in the reference frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "大致相当",
+              "en": "Approximately as extensive"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "明显更小",
+              "en": "Substantially less extensive"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "中度减小，介于上述两种状态之间",
+              "en": "Moderately less extensive, between the two states above"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "p2_current_to_prefix_peak_v1",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "ready_answer": "current_area / prefix_peak_area >= 0.90",
+          "low_answer": "current_area / prefix_peak_area < 0.70",
+          "transition_answer": "0.70 <= current_area / prefix_peak_area < 0.90",
+          "offline_only_use": "Mask areas derive gold and are never model inputs."
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "the current frame and the prefix-maximum reference frame are explicitly provided",
+          "no mask, bbox, area value, evidence JSONL, or source metadata is provided"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "skip_policy": "skip_if_single_class_or_mask_conflicted",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "extensions": {
+        "adequacy_scope": "visual_current_extent_relative_to_visible_prefix_maximum_reference"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s2_roi_readiness",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p2.p2_s2_roi_readiness.v1",
+          "state_key": "current_visible_extent_vs_prefix_maximum",
+          "state_label": {
+            "zh": "视觉时序比较",
+            "en": "Visual temporal comparison"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中当前画面与此前可见证据的比较为大致相当。",
+                "en": "The prior stage characterized the requested comparison with earlier visible evidence in the scan as follows: Approximately as extensive."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中当前画面与此前可见证据的比较为明显更小。",
+                "en": "The prior stage characterized the requested comparison with earlier visible evidence in the scan as follows: Substantially less extensive."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中当前画面与此前可见证据的比较为中度减小，介于上述两种状态之间。",
+                "en": "The prior stage characterized the requested comparison with earlier visible evidence in the scan as follows: Moderately less extensive, between the two states above."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s3_area_vs_prefix",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "designated_frame_area_comparison",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "当前帧中病灶的可见范围与给定的此前对比帧相比如何？",
+        "en": "How does the visible lesion extent in the current frame compare with the designated earlier frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "明显更大",
+              "en": "Visibly larger"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "大致相近",
+              "en": "Visibly similar"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "明显更小",
+              "en": "Visibly smaller"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "current_vs_designated_prior_mask_area_ratio_with_margin",
+        "answer_source": "lesion_segmentation.mask_area_pixels",
+        "parameters": {
+          "checkpoint_frame": "floor(checkpoint_ratio * (num_frames - 1))",
+          "prior_frame": "floor(checkpoint_frame / 2)",
+          "area_ratio": "current_mask_area_pixels / prior_mask_area_pixels",
+          "label_rule": "A if ratio >= 1.25; B if 0.85 <= ratio <= 1.15; C if ratio <= 0.75; otherwise skip",
+          "offline_only_use": "Mask areas determine the gold; ratios, thresholds, and checkpoint fraction are hidden from the model.",
+          "answerability_basis": "visible comparison of the two explicitly supplied frames"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_visible_with_derived_gold",
+        "runtime_input_requirements": [
+          "the current checkpoint frame and the designated earlier frame are both explicitly supplied",
+          "no mask, ratio, checkpoint fraction, or source duration is provided"
+        ],
+        "implementation_status": "derived_area_gold_available",
+        "skip_policy": "skip_if_mask_missing_or_ratio_in_ambiguity_bands",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "extensions": {
+        "comparison_scope": "visible_current_frame_vs_designated_frame_at_floor_query_half",
+        "offline_selection_metric": "mask_area_pixels (offline only)",
+        "gold_builder": "scripts/datasets/thyroid_cine_clip/build_area_gold.py"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s3_area_vs_prefix",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p2.p2_s3_area_vs_prefix.v1",
+          "state_key": "designated_frame_area_comparison",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为明显更大。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Visibly larger."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为大致相近。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Visibly similar."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为明显更小。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Visibly smaller."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s4_mask_overlay",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "mask_overlay",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "以下哪个 mask 叠加图与视频最后一帧中的病灶位置和轮廓一致？",
+        "en": "Which mask overlay matches the lesion location and contour in the last frame of the video?",
+        "legend": {
+          "zh": "黄色区域表示视频最后一帧的病灶 mask；只有一个选项与该帧中的病灶空间位置和轮廓一致。",
+          "en": "The yellow region represents the lesion mask in the last frame of the video; only one option matches the lesion location and contour in that frame."
+        }
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "deterministic_overlay_geometry",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "offline_only_use": "Hidden annotations may be used only for frame/candidate construction and gold audit; they are not required model inputs.",
+          "answerability_basis": "visual comparison between the explicitly supplied target frame and all supplied candidate overlays"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "asset_policy": {
+        "asset_type": "overlay_candidates",
+        "candidate_count": 2,
+        "choice_assignment": "random_permutation_with_recorded_answer_id",
+        "parameters": {
+          "policy_id": "mask_alignment_overlay_v1"
+        }
+      },
+      "generation_constraints": {
+        "status": "active_visible_input",
+        "runtime_input_requirements": [
+          "explicit target frame is provided",
+          "both candidate overlays A-B are provided together",
+          "no gold mask, bbox, evidence JSONL, or source metadata is provided"
+        ],
+        "implementation_status": "requires_derived_evidence_and_assets",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s4_mask_overlay",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p2.p2_s4_mask_overlay.v1",
+          "state_key": "mask_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在扫查画面中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization in the scan, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在扫查画面中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization in the scan, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s5_roi_action",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "action",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "根据画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查病灶区域",
+              "en": "Continue scanning the lesion region"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录病灶 ROI",
+              "en": "Freeze the current frame and record the lesion ROI"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前 ROI 获取尝试，重新扫查病灶区域",
+              "en": "Stop the current ROI acquisition attempt and rescan the lesion region"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "p2_readiness_to_roi_action",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "source_rule": "Reuse p2_current_to_prefix_peak_v1.",
+          "action_mapping": {
+            "interval_before": "A",
+            "interval_active": "B",
+            "interval_after": "C"
+          },
+          "offline_only_use": "Mask areas derive gold and are never model inputs."
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "the current checkpoint frame and visible prior context are provided",
+          "the checkpoint position is explicitly designated"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false,
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "extensions": {
+        "action_scope": "nonclinical_roi_annotation_workflow"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s5_roi_action",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p2.p2_s5_roi_action.v1",
+          "state_key": "action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为继续扫查病灶区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Continue scanning the lesion region."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为冻结当前帧并记录病灶 ROI。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Freeze the current frame and record the lesion ROI."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为停止当前 ROI 获取尝试，重新扫查病灶区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Stop the current ROI acquisition attempt and rescan the lesion region."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s1_view_context",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "context",
+      "trigger_policy_id": "p3.thyroid.high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "acquisition_view_label",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_max_area_reference_frame",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "截至当前触发帧，这段甲状腺超声序列最符合哪种采集视图？",
+        "en": "By the current trigger frame, which acquisition view best describes this thyroid ultrasound sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "右侧横断面",
+              "en": "Right transverse view"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "右侧纵断面",
+              "en": "Right longitudinal view"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "左侧横断面",
+              "en": "Left transverse view"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "左侧纵断面",
+              "en": "Left longitudinal view"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "thyroid_side_plane_mapping_v1",
+        "answer_source": "deterministic_offline_rule",
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "implementation_status": "implemented_automatic_rule_gold",
+        "skip_policy": "skip_if_side_or_plane_missing_or_conflicted"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s1_view_context",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p3.p3_s1_view_context.v1",
+          "state_key": "context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为右侧横断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Right transverse view."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为右侧纵断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Right longitudinal view."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为左侧横断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Left transverse view."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为左侧纵断面。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Left longitudinal view."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s2_roi_trigger_readiness",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S2",
+      "question_type": "temporal_support",
+      "task_variant": "high_area_suffix_run_length",
+      "trigger_policy_id": "p3.thyroid.high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_max_area_reference_frame",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "结合截至当前帧的历史，当前高面积 ROI 状态得到多强的连续帧支撑？",
+        "en": "Given the visible history through the current frame, how much consecutive-frame support does the current high-area ROI state have?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "充分：已有至少连续三帧支撑",
+              "en": "Sufficient: supported by at least three consecutive frames"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "不足：尚未形成连续支撑",
+              "en": "Insufficient: consecutive support has not been established"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "有限：当前仅有连续两帧支撑",
+              "en": "Limited: currently supported by only two consecutive frames"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "p3_causal_high_area_suffix_support_v1",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "high_area_threshold": "mask_area >= 0.95 * prefix_peak_area_at_query",
+          "sufficient_answer": "consecutive suffix length >= 3",
+          "limited_answer": "consecutive suffix length == 2",
+          "insufficient_answer": "consecutive suffix length <= 1",
+          "causal_scope": "uses frames 0 through query.frame only"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "the trigger frame is explicitly provided",
+          "the offline maximum-area trigger reason and frame index c are not provided"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "trigger_visibility": "offline_only",
+        "skip_policy": "skip_if_mask_sequence_is_incomplete"
+      },
+      "extensions": {
+        "trigger_frame_role": "dataset_defined_max_mask_area_reference",
+        "adequacy_scope": "visible_trigger_frame_roi_recordability"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s2_roi_trigger_readiness",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p3.p3_s2_roi_trigger_readiness.v1",
+          "state_key": "high_area_suffix_run_length",
+          "state_label": {
+            "zh": "连续时序支持",
+            "en": "Temporal support"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧当前状态获得的连续帧支持为充分：已有至少连续三帧支撑。",
+                "en": "The prior stage characterized the consecutive-frame support for the current state at the current event-triggered frame as follows: Sufficient: supported by at least three consecutive frames."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧当前状态获得的连续帧支持为不足：尚未形成连续支撑。",
+                "en": "The prior stage characterized the consecutive-frame support for the current state at the current event-triggered frame as follows: Insufficient: consecutive support has not been established."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧当前状态获得的连续帧支持为有限：当前仅有连续两帧支撑。",
+                "en": "The prior stage characterized the consecutive-frame support for the current state at the current event-triggered frame as follows: Limited: currently supported by only two consecutive frames."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s3_relative_area_change",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "prefix_peak_refresh_ratio",
+      "trigger_policy_id": "p3.thyroid.high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_max_area_reference_frame",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "相对于此前可见帧中的最大病灶范围，当前帧对峰值的刷新程度如何？",
+        "en": "Relative to the largest lesion extent in prior visible frames, how strongly does the current frame update the peak?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "明显刷新此前峰值",
+              "en": "Clearly exceeds the previous peak"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "小幅刷新此前峰值",
+              "en": "Slightly exceeds the previous peak"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "未形成实质性新峰值",
+              "en": "Does not establish a material new peak"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "没有此前帧可比较",
+              "en": "No prior frame is available for comparison"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "p3_current_to_previous_prefix_peak",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "large_refresh_answer": "current_area / previous_prefix_peak_area >= 1.05",
+          "small_refresh_answer": "1.01 <= current_area / previous_prefix_peak_area < 1.05",
+          "no_material_refresh_answer": "current_area / previous_prefix_peak_area < 1.01",
+          "no_history_answer": "query.frame == 0",
+          "causal_scope": "uses frames strictly before query.frame as the comparison prefix"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "the causal prefix through the trigger frame is provided",
+          "mask areas and the previous-prefix peak frame are evaluator-only"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "trigger_visibility": "offline_only",
+        "skip_policy": "skip_if_mask_sequence_is_incomplete"
+      },
+      "extensions": {
+        "trigger_frame_role": "dataset_defined_max_mask_area_reference",
+        "comparison_scope": "visible_trigger_frame_vs_visible_previous_frame"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s3_relative_area_change",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p3.p3_s3_relative_area_change.v1",
+          "state_key": "prefix_peak_refresh_ratio",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为明显刷新此前峰值。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: Clearly exceeds the previous peak."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为小幅刷新此前峰值。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: Slightly exceeds the previous peak."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为未形成实质性新峰值。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: Does not establish a material new peak."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为没有此前帧可比较。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: No prior frame is available for comparison."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s4_mask_overlay",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "mask_overlay",
+      "trigger_policy_id": "p3.thyroid.high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_max_area_reference_frame",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "以下哪个 mask 叠加图与当前 ROI 参考平面触发帧中的病灶位置和轮廓一致？",
+        "en": "Which mask overlay matches the lesion location and contour in the current ROI reference-plane trigger frame?",
+        "legend": {
+          "zh": "黄色区域表示当前触发帧的病灶 mask；只有一个选项与当前帧中的病灶空间位置和轮廓一致。",
+          "en": "The yellow region represents the lesion mask at the current trigger frame; only one option matches the lesion location and contour in the current frame."
+        }
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "deterministic_overlay_geometry",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "offline_only_use": "Hidden annotations may be used only for frame/candidate construction and gold audit; they are not required model inputs.",
+          "answerability_basis": "visual comparison between the explicitly supplied target frame and all supplied candidate overlays"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "asset_policy": {
+        "asset_type": "overlay_candidates",
+        "candidate_count": 2,
+        "choice_assignment": "random_permutation_with_recorded_answer_id",
+        "parameters": {
+          "policy_id": "mask_alignment_overlay_v1"
+        }
+      },
+      "generation_constraints": {
+        "status": "active_visible_input",
+        "runtime_input_requirements": [
+          "the trigger frame is explicitly provided",
+          "both candidate overlays A-B are provided together"
+        ],
+        "implementation_status": "requires_derived_evidence_and_assets",
+        "trigger_visibility": "offline_only"
+      },
+      "extensions": {
+        "trigger_frame_role": "dataset_defined_max_mask_area_reference"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s4_mask_overlay",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p3.p3_s4_mask_overlay.v1",
+          "state_key": "mask_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s4_peak_mask_overlay",
+      "enabled": false,
+      "protocol": "P3",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "mask_overlay",
+      "trigger_policy_id": null,
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "以下哪个 mask 叠加图与当前峰值面积触发帧中的病灶位置和轮廓一致？",
+        "en": "Which mask overlay matches the lesion location and contour in the current peak-area trigger frame?",
+        "legend": {
+          "zh": "黄色区域表示峰值 mask 面积窗口代表帧的病灶 mask；只有一个选项与当前触发帧中的病灶空间位置和轮廓一致。",
+          "en": "The yellow region represents the lesion mask at the representative frame of the peak-area window; only one option matches the lesion location and contour in the trigger frame."
+        }
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "deterministic_overlay_geometry",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "offline_only_use": "Hidden annotations may be used only for frame/candidate construction and gold audit; they are not required model inputs.",
+          "answerability_basis": "visual comparison between the explicitly supplied target frame and all supplied candidate overlays"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "asset_policy": {
+        "asset_type": "overlay_candidates",
+        "candidate_count": 2,
+        "choice_assignment": "random_permutation_with_recorded_answer_id",
+        "parameters": {
+          "policy_id": "mask_alignment_overlay_v1"
+        }
+      },
+      "generation_constraints": {
+        "status": "active_visible_input",
+        "runtime_input_requirements": [
+          "the offline-selected target frame is explicitly provided",
+          "both candidate overlays A-B are provided together",
+          "the peak-area selection reason is not provided"
+        ],
+        "implementation_status": "requires_derived_evidence_and_assets",
+        "trigger_visibility": "offline_only"
+      },
+      "extensions": {
+        "peak_window_threshold": 0.95
+      },
+      "cot": {
+        "stage_item_order": 2,
+        "output_key": "p3_s4_peak_mask_overlay",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p3.p3_s4_peak_mask_overlay.v1",
+          "state_key": "mask_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s5_roi_action",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "action",
+      "trigger_policy_id": "p3.thyroid.high_mask_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_max_area_reference_frame",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "根据截至当前时刻的画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images available up to the current time, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查病灶区域",
+              "en": "Continue scanning the lesion region"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录病灶 ROI",
+              "en": "Freeze the current frame and record the lesion ROI"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前 ROI 获取尝试，重新扫查病灶区域",
+              "en": "Stop the current ROI acquisition attempt and rescan the lesion region"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "p3_support_to_roi_action",
+        "answer_source": "deterministic_offline_rule",
+        "parameters": {
+          "source_rule": "Reuse p3_causal_high_area_suffix_support_v1.",
+          "action_mapping": {
+            "S2_A_stable_support": "B",
+            "S2_B_insufficient_support": "A",
+            "S2_C_limited_support": "A"
+          },
+          "causal_scope": "uses frames 0 through query.frame only"
+        },
+        "review_required": false
+      },
+      "scope": {
+        "target_type": "thyroid_lesion"
+      },
+      "generation_constraints": {
+        "status": "active_rule_gold",
+        "runtime_input_requirements": [
+          "the trigger frame and visible prior context are provided",
+          "the offline maximum-area trigger reason and frame index c are not provided"
+        ],
+        "implementation_status": "implemented_automatic_rule_gold",
+        "trigger_visibility": "offline_only",
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "extensions": {
+        "trigger_frame_role": "dataset_defined_max_mask_area_reference",
+        "action_scope": "nonclinical_roi_annotation_workflow"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s5_roi_action",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p3.p3_s5_roi_action.v1",
+          "state_key": "action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为继续扫查病灶区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Continue scanning the lesion region."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为冻结当前帧并记录病灶 ROI。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Freeze the current frame and record the lesion ROI."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为停止当前 ROI 获取尝试，重新扫查病灶区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Stop the current ROI acquisition attempt and rescan the lesion region."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p4_w1_whether",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W1",
+      "question_type": "future_occurrence",
+      "task_variant": "future_target_occurrence",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "根据过去 13 帧扫查画面，接下来 12 帧内是否会到达本段序列中病灶分割面积最大的标准平面？",
+        "en": "Based on the past 13 scan frames, will the sequence reach its standard plane with the largest lesion segmentation area within the next 12 frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "会",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "不会",
+              "en": "No"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "future_earliest_global_max_mask_area_frame_occurs_within_horizon",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "positive_option": "A",
+          "negative_option": "B"
+        }
+      },
+      "scope": {
+        "target_type": "thyroid_earliest_global_max_mask_area_frame"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p4_w1_whether",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p4.p4_w1_whether.v1",
+          "state_key": "future_target_occurrence",
+          "state_label": {
+            "zh": "未来目标事件",
+            "en": "Future target occurrence"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内序列会到达病灶分割面积最大的标准平面。",
+                "en": "The prior stage concluded that the sequence will reach the standard plane with the largest lesion segmentation area within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内序列不会到达病灶分割面积最大的标准平面。",
+                "en": "The prior stage concluded that the sequence will not reach the standard plane with the largest lesion segmentation area within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p4_w2_when",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W2",
+      "question_type": "time_to_target",
+      "task_variant": "future_target_onset_bin",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "病灶分割面积最大的标准平面位于接下来的哪个帧范围？",
+        "en": "In which upcoming frame range will the standard plane with the largest lesion segmentation area occur?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "接下来第 1-4 帧",
+              "en": "Upcoming frames 1-4"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "接下来第 5-8 帧",
+              "en": "Upcoming frames 5-8"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "接下来第 9-12 帧",
+              "en": "Upcoming frames 9-12"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "bin_future_earliest_global_max_mask_area_frame",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "bins_seconds": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              1.0,
+              2.0
+            ],
+            [
+              2.0,
+              3.0
+            ]
+          ]
+        },
+        "gated_by": "p4_w1_whether",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "scope": {
+        "target_type": "thyroid_earliest_global_max_mask_area_frame"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p4_w2_when",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p4.p4_w2_when.v1",
+          "state_key": "future_target_onset_bin",
+          "state_label": {
+            "zh": "预测到达区间",
+            "en": "Predicted arrival range"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：到达病灶分割面积最大的标准平面的时刻位于接下来第 1-4 帧。",
+                "en": "The prior stage placed arrival at the standard plane with the largest lesion segmentation area in upcoming frames 1-4."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：到达病灶分割面积最大的标准平面的时刻位于接下来第 5-8 帧。",
+                "en": "The prior stage placed arrival at the standard plane with the largest lesion segmentation area in upcoming frames 5-8."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：到达病灶分割面积最大的标准平面的时刻位于接下来第 9-12 帧。",
+                "en": "The prior stage placed arrival at the standard plane with the largest lesion segmentation area in upcoming frames 9-12."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p4_w3_what",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W3",
+      "question_type": "future_target_selection",
+      "task_variant": "future_target_view_selection",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_segmentation",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "以下哪张候选图是该序列在接下来 12 帧内到达的病灶分割面积最大标准平面？",
+        "en": "Which candidate image is the standard plane with the largest lesion segmentation area reached within the next 12 frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "候选图 A",
+              "en": "Candidate image A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "候选图 B",
+              "en": "Candidate image B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_actual_future_earliest_global_max_mask_area_frame",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "candidate_count": 2
+        },
+        "gated_by": "p4_w2_when",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "asset_policy": {
+        "asset_type": "future_target_frame_candidates",
+        "target_frame_policy": "earliest_sequence_global_maximum_lesion_mask_area_frame",
+        "candidate_count": 2,
+        "choice_assignment": "deterministic_seeded_shuffle",
+        "parameters": {
+          "hard_negative_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback",
+          "strip_metadata_overlays": true,
+          "forbid_split_leakage": true
+        }
+      },
+      "scope": {
+        "target_type": "thyroid_earliest_global_max_mask_area_frame"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p4_w3_what",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "thyroid_cine_clip.p4.p4_w3_what.v1",
+          "state_key": "future_target_view_selection",
+          "state_label": {
+            "zh": "未来目标图像",
+            "en": "Future target image"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内到达病灶分割面积最大的标准平面对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to arrival at the standard plane with the largest lesion segmentation area within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内到达病灶分割面积最大的标准平面对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to arrival at the standard plane with the largest lesion segmentation area within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "runtime_visibility_policy": {
+    "model_inputs": [
+      "data/raw/<dataset_id>/frames/<video_id>/",
+      "question text and choices",
+      "explicitly designated frame pairs, target frames, or phase montages",
+      "all candidate visual assets explicitly requested by the question"
+    ],
+    "offline_only_inputs": [
+      "evidence.jsonl",
+      "data/sources/<dataset_id>/",
+      "segmentation masks",
+      "bbox coordinates and values",
+      "mask_area_pixels",
+      "bbox_area_pixels",
+      "mask_fill_ratio",
+      "centroid_xy",
+      "sequence summaries",
+      "answer_evidence_ids",
+      "gold labels and generation rules"
+    ],
+    "active_answer_rule": "Every active template must be answerable from visible frames and supplied candidate assets. Hidden annotations may construct target frames/candidates and audit gold, but may not be required to select the answer.",
+    "automatic_gold_rule": "All active P1-P4 templates use deterministic offline evidence rules. Hidden evidence derives gold but is never provided to the model.",
+    "target_frame_rule": "Any target/checkpoint/trigger frame selected offline must be explicitly included or unambiguously designated in the runtime input; the selection reason and hidden metric are not sent to the model."
+  },
+  "generation_scope": {
+    "active_template_ids": [
+      "p1_s1_task_context",
+      "p1_s1_view_context",
+      "p1_s1_region",
+      "p1_s2_roi_coverage",
+      "p1_s3_peak_area_phase",
+      "p1_s4_mask_overlay",
+      "p1_s4_lesion_quadrant",
+      "p2_s1_view_context",
+      "p2_s2_roi_readiness",
+      "p2_s3_area_vs_prefix",
+      "p2_s4_mask_overlay",
+      "p2_s5_roi_action",
+      "p3_s1_view_context",
+      "p3_s2_roi_trigger_readiness",
+      "p3_s3_relative_area_change",
+      "p3_s4_mask_overlay",
+      "p3_s5_roi_action",
+      "p4_w1_whether",
+      "p4_w2_when",
+      "p4_w3_what"
+    ],
+    "deferred_template_ids": [],
+    "active_count": 21,
+    "deferred_count": 0,
+    "active_answerability": "visible-frame or candidate-asset question with deterministic offline evidence-derived gold",
+    "p4_trigger_annotation": "benchmark_clock_4fps_sequence_global_maximum_mask_area"
+  },
+  "template_schema_version": "qa_template_schema_v2",
+  "template_schema_ref": "configs/benchmark_v1.4/qa_template_schema_v2.json",
+  "trigger_policy_registry_ref": "configs/benchmark_v1.4/trigger_policies_v2.json"
+}

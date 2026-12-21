@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/test_partition_config.schema.json",
+  "title": "UTEval public/holdout test partition configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "release_root", "output_root", "language",
+    "confidence_level", "z_value", "worst_case_margin",
+    "minimum_holdout_per_protocol_stratum", "selection_seed"
+  ],
+  "properties": {
+    "schema_version": {"const": "uteval.test_partition_config.v1"},
+    "release_root": {"const": "data/releases/uteval_v1.5_test"},
+    "output_root": {"pattern": "^data/selections/"},
+    "language": {"const": "en"},
+    "confidence_level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+    "z_value": {"type": "number", "exclusiveMinimum": 0},
+    "worst_case_margin": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+    "minimum_holdout_per_protocol_stratum": {"type": "integer", "minimum": 1},
+    "selection_seed": {"type": "string", "minLength": 1}
+  }
+}

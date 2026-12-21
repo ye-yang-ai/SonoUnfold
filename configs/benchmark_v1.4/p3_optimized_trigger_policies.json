@@ -1,0 +1,128 @@
+{
+  "schema_version": "p3_optimized_policy.v1",
+  "area_ratio_threshold": {
+    "numerator": 9,
+    "denominator": 10
+  },
+  "negative_stream_policy": "exclude_from_release",
+  "p3_dataset_policies": {
+    "maternal_fetal_iugc2024": [
+      {
+        "policy_id": "p3.iugc.standard_plane_onset",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "event_code": "standard_plane_onset"
+      }
+    ],
+    "busv_breastvid": [
+      {
+        "policy_id": "p3.busv.single_high_bbox_area_onset",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "event_code": "single_instance_high_bbox_area_onset",
+        "selection_rule": {
+          "area_source": "lesion_roi.annotation.area",
+          "area_ratio_numerator": 9,
+          "area_ratio_denominator": 10,
+          "anchor_tie_breaker": "earliest_frame_index",
+          "continuity": "adjacent_frame_index"
+        },
+        "event_gate": {
+          "question": {
+            "zh": "仅判断当前最新帧：单个病灶 ROI 是否已经进入接近本段最大截面积的高信息区间？",
+            "en": "Judge only the latest current frame: has the single lesion ROI entered the high-information interval near this sequence's maximum cross-sectional area?"
+          },
+          "negative_answer": "No",
+          "positive_answer": "Yes"
+        },
+        "frame_stride": 1,
+        "stop_conditions": [
+          "first_positive",
+          "video_end"
+        ]
+      },
+      {
+        "policy_id": "p3.busv.multi_first_confirmed_window",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "event_code": "multi_instance_first_confirmed_window",
+        "selection_rule": {
+          "minimum_simultaneous_targets": 2,
+          "minimum_consecutive_frames": 3
+        },
+        "event_gate": {
+          "question": {
+            "zh": "结合截至当前帧的可见历史，当前最新帧是否已确认至少两个病灶 ROI 稳定同时可见？",
+            "en": "Given the visible history through the current frame, have at least two lesion ROIs been confirmed as stably co-visible in the latest frame?"
+          },
+          "negative_answer": "No",
+          "positive_answer": "Yes"
+        },
+        "frame_stride": 1,
+        "stop_conditions": [
+          "first_positive",
+          "video_end"
+        ]
+      }
+    ],
+    "thyroid_cine_clip": [
+      {
+        "policy_id": "p3.thyroid.high_mask_area_onset",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "event_code": "lesion_high_mask_area_onset",
+        "selection_rule": {
+          "area_source": "lesion_segmentation.annotation.mask_area_pixels",
+          "area_ratio_numerator": 9,
+          "area_ratio_denominator": 10,
+          "anchor_tie_breaker": "earliest_frame_index",
+          "continuity": "adjacent_frame_index"
+        },
+        "event_gate": {
+          "question": {
+            "zh": "仅判断当前最新帧：甲状腺结节 ROI 是否已经进入接近本段最大截面积的高信息区间？",
+            "en": "Judge only the latest current frame: has the thyroid-lesion ROI entered the high-information interval near this sequence's maximum cross-sectional area?"
+          },
+          "negative_answer": "No",
+          "positive_answer": "Yes"
+        },
+        "frame_stride": 1,
+        "stop_conditions": [
+          "first_positive",
+          "video_end"
+        ]
+      }
+    ],
+    "brachial_plexus_us": [
+      {
+        "policy_id": "p3.brachial.no_needle_high_mask_area_onset",
+        "type": "streaming_event",
+        "evaluation_type": "causal_event_detection",
+        "event_code": "nerve_target_high_mask_area_onset",
+        "selection_rule": {
+          "track": "no_needle_only",
+          "area_source": "nerve_target_geometry.annotation.mask_area_pixels",
+          "eligible_state": "consistent_positive",
+          "area_ratio_numerator": 9,
+          "area_ratio_denominator": 10,
+          "anchor_tie_breaker": "earliest_frame_index",
+          "continuity": "adjacent_frame_index"
+        },
+        "event_gate": {
+          "question": {
+            "zh": "仅判断当前最新帧：目标神经 ROI 是否已经进入接近本段最大标注面积的高信息区间？",
+            "en": "Judge only the latest current frame: has the target-nerve ROI entered the high-information interval near this sequence's maximum annotated area?"
+          },
+          "negative_answer": "No",
+          "positive_answer": "Yes"
+        },
+        "frame_stride": 1,
+        "stop_conditions": [
+          "first_positive",
+          "video_end"
+        ]
+      }
+    ]
+  },
+  "benchmark_version": "1.4"
+}

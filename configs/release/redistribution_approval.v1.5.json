@@ -1,0 +1,19 @@
+{
+  "schema_version": "uteval.redistribution_approval.v1",
+  "benchmark_version": "1.5",
+  "status": "approved",
+  "approval_basis": "benchmark_owner_attestation",
+  "attested_at": "2026-10-30T00:00:00+08:00",
+  "approved_scope": [
+    "uteval_v1.5_train",
+    "uteval_v1.5_test"
+  ],
+  "includes": [
+    "normalized_media",
+    "bilingual_questions",
+    "public_gold",
+    "p3_runtime_evaluator_material"
+  ],
+  "evidence_policy": "The user confirmed that distribution permission has been obtained; sensitive legal records are not embedded in the repository.",
+  "upstream_terms_still_apply": true
+}

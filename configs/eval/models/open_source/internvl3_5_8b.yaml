@@ -1,0 +1,26 @@
+schema_version: uteval.model.v1
+model_id: internvl3_5_8b
+display_name: InternVL3.5-8B
+category: open_source
+provider_config: configs/eval/providers/local/local_transformers.yaml
+runtime:
+  name: OpenGVLab/InternVL3_5-8B
+  requested_version: 9bb6a56ad9cc69db95e2d4eeb15a52bbcac4ef79
+  input_transport: multi_image
+  credential_env_var: USVQA_INTERNVL3_5_8B_PATH
+  release_cuda_cache_after_request: true
+  internvl_vision_batch_size: 4
+  internvl_llm_attention_implementation: sdpa
+  internvl_tokenizer_model_max_length: 40960
+  internvl_image_size: 224
+  pricing: &local_pricing
+    currency: USD
+    input_per_million_tokens: 0.0
+    cached_input_per_million_tokens: 0.0
+    output_per_million_tokens: 0.0
+    per_request: 0.0
+    source: null
+    recorded_at: "2026-10-30T00:00:00Z"
+capabilities:
+  status: verified
+  eligible_protocols: [P3, P4]

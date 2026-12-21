@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vqa.local/schemas/p3_gate_metric.schema.json",
+  "title": "P3 Gate Instance Metric",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "p3_instance_id",
+    "dataset",
+    "video_id",
+    "event_type",
+    "gold_event_status",
+    "gold_confirmation_frame",
+    "gold_window_start_frame",
+    "gold_window_end_frame",
+    "predicted_trigger_frame",
+    "outcome",
+    "exact_onset_hit",
+    "event_window_hit",
+    "detection_delay_frames",
+    "signed_frame_offset",
+    "negative_stream_correct",
+    "system_failure"
+  ],
+  "properties": {
+    "schema_version": {"const": "p3_gate_metric.v1"},
+    "run_id": {"type": "string", "minLength": 1},
+    "p3_instance_id": {"type": "string", "minLength": 1},
+    "dataset": {"type": "string", "minLength": 1},
+    "video_id": {"type": "string", "minLength": 1},
+    "event_type": {"type": "string", "minLength": 1},
+    "gold_event_status": {"enum": ["present", "absent"]},
+    "gold_confirmation_frame": {"type": ["integer", "null"], "minimum": 0},
+    "gold_window_start_frame": {"type": ["integer", "null"], "minimum": 0},
+    "gold_window_end_frame": {"type": ["integer", "null"], "minimum": 0},
+    "predicted_trigger_frame": {"type": ["integer", "null"], "minimum": 0},
+    "outcome": {
+      "enum": [
+        "exact_onset",
+        "detected_with_delay",
+        "early_false_trigger",
+        "late_outside_window",
+        "missed_event",
+        "negative_stream_correct",
+        "negative_false_trigger",
+        "system_failure"
+      ]
+    },
+    "exact_onset_hit": {"type": ["boolean", "null"]},
+    "event_window_hit": {"type": ["boolean", "null"]},
+    "detection_delay_frames": {"type": ["integer", "null"], "minimum": 0},
+    "signed_frame_offset": {"type": ["integer", "null"]},
+    "negative_stream_correct": {"type": ["boolean", "null"]},
+    "system_failure": {"type": "boolean"}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/provider_config.schema.json",
+  "title": "UTEval provider configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider_id", "provider_class", "adapter", "defaults"],
+  "properties": {
+    "schema_version": {"const": "uteval.provider.v1"},
+    "provider_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "provider_class": {"enum": ["local", "api"]},
+    "adapter": {"type": "string", "minLength": 1},
+    "defaults": {"type": "object"}
+  }
+}

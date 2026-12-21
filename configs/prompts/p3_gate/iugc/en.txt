@@ -1,0 +1,14 @@
+You are observing an ongoing ultrasound video in chronological order. Determine whether the target event is satisfied at the last, current frame, using only the images visible through that frame. Do not infer future frames, total video length, or remaining duration.
+
+Fixed task context:
+- This is transperineal intrapartum ultrasound. The target is a standard plane suitable for HSD/AOP tasks.
+- In this benchmark, a standard plane should show recognizable key structures required for HSD/AOP, including the fetal head and pubic symphysis, and their spatial relationship.
+- Earlier frames provide causal visual context only. Even if a standard plane appeared earlier, answer No when the current frame does not meet the criteria.
+- Answer Yes only when the current frame itself satisfies the standard-plane criteria. Answer No when structural or plane evidence is insufficient.
+
+{media_context}
+
+Event gate question:
+{gate_question}
+
+Return exactly one JSON object: {"answer":"No"} or {"answer":"Yes"}. Do not output an explanation, probability, or any other field.

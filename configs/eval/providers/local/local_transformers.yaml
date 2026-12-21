@@ -1,0 +1,11 @@
+schema_version: uteval.provider.v1
+provider_id: local_transformers
+provider_class: local
+adapter: usvqa.models.providers.local_transformers.LocalTransformersAdapter
+defaults:
+  provider: local_transformers
+  temperature: 0.0
+  max_output_tokens: 32
+  timeout_seconds: 300
+  max_retries: 0
+  concurrency: 1

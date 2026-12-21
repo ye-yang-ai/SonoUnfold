@@ -1,0 +1,14 @@
+You are observing an ongoing breast ultrasound scan in chronological order. Determine whether the target event is satisfied at the last, current frame, using only the images visible through that frame. Do not infer future frames, total video length, or remaining duration.
+
+Fixed task context:
+- This video evaluates one lesion ROI. The target event is the lesion entering a high-cross-sectional-area, high-information view.
+- The input contains no annotation box or area value. Judge from the lesion's visible contour, completeness, relative cross-sectional area, and the causal trend in the frames seen so far.
+- Earlier frames may be used only to assess temporal support and the visible trend. A better view seen earlier does not make the current answer Yes unless the current frame also satisfies the event criteria.
+- Answer Yes only when the current lesion view is complete, relatively large, and supported by the visible history as a stable high-information state. Answer No when the lesion is only partly visible, the section is narrow, its boundary is hard to recognize, or evidence is insufficient.
+
+{media_context}
+
+Event gate question:
+{gate_question}
+
+Return exactly one JSON object: {"answer":"No"} or {"answer":"Yes"}. Do not output an explanation, probability, or any other field.

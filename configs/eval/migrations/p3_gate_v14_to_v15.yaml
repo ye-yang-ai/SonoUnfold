@@ -1,0 +1,89 @@
+schema_version: uteval.p3_gate_migration_registry.v1
+migration_policy_id: p3-gate-v14-direct-adoption-v15-20261031
+decision: adopt_completed_v1_4_gate_predictions_without_retesting
+target:
+  benchmark_version: "1.5"
+  release_id: uteval_v1.5_test
+  data_release_digest: 77e98c92ffeeb036873f8ddeca042bd62195972c47bd554d402a7529b5c54a88
+  selection_digest: 1e1993ad39a1d62313cdc934bf3d45194a8a14e1b9b959eeb7b9b200dc49ca1f
+  split: test
+  language: en
+source:
+  benchmark_version: "1.4"
+  scope: en_test_447
+  compatibility_override: explicit_project_decision
+experiment:
+  experiment_id: p3-gate-v14-migrated-v15-20261031-01
+  root: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01
+  manifest: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/experiment_manifest.json
+  report: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/migration_report.json
+execution_policy:
+  allow_gate_retest: false
+  reuse_for_s_chain: true
+  schedule_only_unregistered_or_incomplete: true
+  missing_artifact_action: block_and_restore
+models:
+  - model_id: glm_4_6v_flash
+    model_profile: configs/eval/models/open_source/glm_4_6v_flash.yaml
+    status: completed_migrated
+    instance_count: 447
+    gate_run: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/runs/glm_4_6v_flash/P3/gate/attempt-01
+    source_prefix: p3-glm-4-6v-flash-v1-4-en-test-447-binary-choice-v1-20261024-01
+    source_report: outputs/reports/p3_v1_4_en_binary_choice_v1/p3-glm-4-6v-flash-v1-4-en-test-447-binary-choice-v1-20261024-01.gate.json
+    source_report_digest: d0af2b64f87bd315be40c3e4ae749c5dbf2a3fb72e475d8f89f3df47e18ab2d2
+  - model_id: huatuogpt_vision_7b
+    model_profile: configs/eval/models/open_source/huatuogpt_vision_7b.yaml
+    status: completed_migrated
+    instance_count: 447
+    gate_run: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/runs/huatuogpt_vision_7b/P3/gate/attempt-01
+    source_prefix: p3-huatuogpt-vision-7b-v1-4-en-test-447-binary-choice-xy-v1-20261024-01
+    source_report: outputs/reports/p3_v1_4_en_binary_choice_xy_v1/p3-huatuogpt-vision-7b-v1-4-en-test-447-binary-choice-xy-v1-20261024-01.gate.json
+    source_report_digest: 8df1e0760487f1e4a57b2e0d71012bc30e9fb8224f2a765e7f52bf7a790d4f76
+  - model_id: internvl3_5_8b
+    model_profile: configs/eval/models/open_source/internvl3_5_8b.yaml
+    status: completed_migrated
+    instance_count: 447
+    gate_run: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/runs/internvl3_5_8b/P3/gate/attempt-01
+    source_prefix: p3-internvl3-5-8b-v1-4-en-test-447-20261022-01
+    source_report: outputs/reports/p3_v1_4_en/p3-internvl3-5-8b-v1-4-en-test-447-20261022-01.gate.json
+    source_report_digest: 0a84ee3e9f976f6fcb8f1d4c85c5478271cb17eb16f96c3d64a44c958692eb91
+  - model_id: lingshu_i_8b
+    model_profile: configs/eval/models/open_source/lingshu_i_8b.yaml
+    status: completed_migrated
+    instance_count: 447
+    gate_run: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/runs/lingshu_i_8b/P3/gate/attempt-01
+    source_prefix: p3-lingshu-i-8b-v1-4-en-test-447-20261022-01
+    source_report: outputs/reports/p3_v1_4_en/p3-lingshu-i-8b-v1-4-en-test-447-20261022-01.gate.json
+    source_report_digest: 91e5d630f1425c58ffe0d4eb13fee7801838c130891f39719d5e0932bb4fe23d
+  - model_id: llava_med_7b
+    model_profile: configs/eval/models/open_source/llava_med_7b.yaml
+    status: completed_migrated
+    instance_count: 447
+    gate_run: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/runs/llava_med_7b/P3/gate/attempt-01
+    source_prefix: p3-llava-med-7b-v1-4-en-test-447-binary-choice-v1-20261024-01
+    source_report: outputs/reports/p3_v1_4_en_binary_choice_v1/p3-llava-med-7b-v1-4-en-test-447-binary-choice-v1-20261024-01.gate.json
+    source_report_digest: 96c972e41e3b9681c905365b36e69201fd5b8b7fc656d50f4e9dc90ce95998b6
+  - model_id: minicpm_v_4_5
+    model_profile: configs/eval/models/open_source/minicpm_v_4_5.yaml
+    status: completed_migrated
+    instance_count: 447
+    gate_run: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/runs/minicpm_v_4_5/P3/gate/attempt-01
+    source_prefix: p3-minicpm-v-4-5-v1-4-en-test-447-20261022-01
+    source_report: outputs/reports/p3_v1_4_en/p3-minicpm-v-4-5-v1-4-en-test-447-20261022-01.gate.json
+    source_report_digest: 69e1dc02e1acf1b57324c3bea0a88002a7b634a3ff8f9cc697f78b300152cd8b
+  - model_id: qwen2_5_vl_7b
+    model_profile: configs/eval/models/open_source/qwen2_5_vl_7b.yaml
+    status: completed_migrated
+    instance_count: 447
+    gate_run: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/runs/qwen2_5_vl_7b/P3/gate/attempt-01
+    source_prefix: p3-qwen2-5-vl-7b-v1-4-en-test-447-20261022-01
+    source_report: outputs/reports/p3_v1_4_en/p3-qwen2-5-vl-7b-v1-4-en-test-447-20261022-01.gate.json
+    source_report_digest: cc7b55da9f5461b3edc6d4de900763b5568b33b5a82f95a16d9c9db2d9d9fd4e
+  - model_id: qwen3_vl_8b_instruct
+    model_profile: configs/eval/models/open_source/qwen3_vl_8b_instruct.yaml
+    status: completed_migrated
+    instance_count: 447
+    gate_run: outputs/experiments/p3-gate-v14-migrated-v15-20261031-01/runs/qwen3_vl_8b_instruct/P3/gate/attempt-01
+    source_prefix: p3-qwen3-vl-8b-v1-4-en-test-447-20261022-01
+    source_report: outputs/reports/p3_v1_4_en/p3-qwen3-vl-8b-v1-4-en-test-447-20261022-01.gate.json
+    source_report_digest: eb410440eca9f1134310c14182724e071be5a759dff1d13a7ff03f651c15ff17

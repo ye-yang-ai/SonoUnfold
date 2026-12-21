@@ -1,0 +1,358 @@
+{
+  "dataset": "covid_blues",
+  "version": "covid_blues_qa_templates_v1.4_p1_compact",
+  "status": "rule_gold_ready",
+  "description": "Compact P1-only lung-ultrasound QA derived exclusively from existing video-level evidence.",
+  "benchmark_axes": {
+    "organ_task": "lung_ultrasound_pocus_assessment",
+    "protocol_axis": [
+      "P1"
+    ],
+    "reasoning_axis": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ]
+  },
+  "chain_policy": {
+    "template_order": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "stage_cardinality": "zero_or_more_independent_templates_per_stage_per_chain",
+    "eligible_template_policy": "instantiate_all_eligible_templates",
+    "same_stage_dependency": "none",
+    "next_stage_dependency": "all_items_from_nearest_preceding_effective_stage",
+    "context_policy": "all_items_from_all_preceding_effective_stages",
+    "skip_inapplicable_steps": true,
+    "bridge_missing_steps": true,
+    "reasoning_modes": [
+      "direct",
+      "model_conditioned",
+      "gold_conditioned"
+    ]
+  },
+  "model_input_boundary": {
+    "visible": [
+      "complete canonical frame sequence",
+      "question text and all answer choices",
+      "explicit end-of-stream signal"
+    ],
+    "evaluator_only": [
+      "source metadata and evidence.jsonl",
+      "answer and evidence identifiers",
+      "gold derivations and choice permutations"
+    ]
+  },
+  "generation_policy": {
+    "generate_only_enabled_templates": true,
+    "response_type": "single_choice",
+    "p1_query_policy": "query.frame = num_frames - 1; EOS and source end are visible",
+    "video_level_label_rule": "Video-level labels support only full-video aggregation and conclusions; they never create frame-level timing or localization gold.",
+    "option_order": "deterministic_hash_shuffle_with_answer_remap"
+  },
+  "template_schema_version": "qa_template_schema_v2",
+  "template_schema_ref": "configs/benchmark_v1.4/qa_template_schema_v2.json",
+  "trigger_policy_registry_ref": "configs/benchmark_v1.4/trigger_policies_v2.json",
+  "cohort_policy": {
+    "selector": "all canonical COVID-BLUeS videos with the evidence required by each template",
+    "enabled_protocols": [
+      "P1"
+    ]
+  },
+  "skill_support": {
+    "S1": "supported_video_level",
+    "S2": "not_available",
+    "S3": "supported_full_video_finding_profile",
+    "S4": "not_available",
+    "S5": "supported_video_level"
+  },
+  "templates": [
+    {
+      "template_id": "p1_s1_scan_context",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "scan_context",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "ultrasound_severity",
+          "predicate": "exactly one video-level severity record with value 0 through 3",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "video_level"
+        }
+      ],
+      "question": {
+        "zh": "观察完整视频，这段检查最符合哪类超声语境？",
+        "en": "Which ultrasound examination context best matches the complete video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "肺部超声 / POCUS 评估",
+              "en": "Lung ultrasound / POCUS assessment"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "心脏超声评估",
+              "en": "Cardiac echocardiography"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "甲状腺超声评估",
+              "en": "Thyroid ultrasound assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "产科超声评估",
+              "en": "Obstetric ultrasound assessment"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "constant_choice_from_required_video_evidence",
+        "answer_source": "required_evidence",
+        "parameters": {
+          "selectors": [
+            {
+              "evidence_type": "ultrasound_severity",
+              "value_path": "annotation.value",
+              "allowed_values": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "answer_id_before_permutation": "A"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "scan_context",
+        "query_scope": "full_video"
+      },
+      "generation_constraints": {
+        "end_of_stream": true,
+        "source_end_known": true,
+        "implementation_status": "ready_rule_gold"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s1_scan_context",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "covid_blues.p1.p1_s1_scan_context.v1",
+          "state_key": "scan_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为肺部超声 / POCUS 评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Lung ultrasound / POCUS assessment."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为心脏超声评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Cardiac echocardiography."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为甲状腺超声评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Thyroid ultrasound assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为产科超声评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Obstetric ultrasound assessment."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s3_a_b_line_profile",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S3",
+      "question_type": "finding_presence",
+      "task_variant": "full_video_a_b_line_profile",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "clinical_binary_attribute",
+          "predicate": "exactly one explicit A-lines present/absent record",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "video_level"
+        },
+        {
+          "evidence_type": "clinical_binary_attribute",
+          "predicate": "exactly one explicit B-lines present/absent record",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "video_level"
+        }
+      ],
+      "question": {
+        "zh": "综合完整视频，A-lines 与 B-lines 的可见组合最符合哪一项？",
+        "en": "Across the complete video, which visibility profile best describes A-lines and B-lines?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "仅观察到 A-lines",
+              "en": "A-lines only"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "仅观察到 B-lines",
+              "en": "B-lines only"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "A-lines 与 B-lines 均观察到",
+              "en": "Both A-lines and B-lines"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "A-lines 与 B-lines 均未观察到",
+              "en": "Neither A-lines nor B-lines"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "map_video_level_binary_pair_to_four_way_choice",
+        "answer_source": "required_evidence",
+        "canonical_mapping": {
+          "present_absent": "A",
+          "absent_present": "B",
+          "present_present": "C",
+          "absent_absent": "D"
+        },
+        "parameters": {
+          "left_selector": {
+            "evidence_type": "clinical_binary_attribute",
+            "annotation_equals": {
+              "attribute": "A-lines"
+            },
+            "value_path": "label",
+            "state_mapping": {
+              "a_lines_present": "present",
+              "a_lines_absent": "absent"
+            }
+          },
+          "right_selector": {
+            "evidence_type": "clinical_binary_attribute",
+            "annotation_equals": {
+              "attribute": "B-lines"
+            },
+            "value_path": "label",
+            "state_mapping": {
+              "b_lines_present": "present",
+              "b_lines_absent": "absent"
+            }
+          }
+        }
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "a_b_line_profile",
+        "query_scope": "full_video"
+      },
+      "generation_constraints": {
+        "end_of_stream": true,
+        "source_end_known": true,
+        "implementation_status": "ready_rule_gold",
+        "semantic_boundary": "Full-video finding aggregation only; no onset, duration, or frame localization is implied."
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s3_a_b_line_profile",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "covid_blues.p1.p1_s3_a_b_line_profile.v1",
+          "state_key": "full_video_a_b_line_profile",
+          "state_label": {
+            "zh": "征象可见性",
+            "en": "Finding visibility"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问超声征象的可见性模式为仅观察到 A-lines。",
+                "en": "The prior stage characterized the requested ultrasound-finding visibility profile across the complete video as follows: A-lines only."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问超声征象的可见性模式为仅观察到 B-lines。",
+                "en": "The prior stage characterized the requested ultrasound-finding visibility profile across the complete video as follows: B-lines only."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问超声征象的可见性模式为A-lines 与 B-lines 均观察到。",
+                "en": "The prior stage characterized the requested ultrasound-finding visibility profile across the complete video as follows: Both A-lines and B-lines."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问超声征象的可见性模式为A-lines 与 B-lines 均未观察到。",
+                "en": "The prior stage characterized the requested ultrasound-finding visibility profile across the complete video as follows: Neither A-lines nor B-lines."
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

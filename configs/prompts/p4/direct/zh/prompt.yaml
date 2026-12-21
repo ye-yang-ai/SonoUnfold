@@ -1,0 +1,11 @@
+schema_version: prompt_config.v2
+template_id: p4_forecast_single_choice_direct_zh_v1
+template_path: configs/prompts/p4/direct/zh/prompt.txt
+protocol_version: v1
+protocol: P4
+task: p4_future_forecast_single_choice
+prompt_family: p4_forecast_direct
+language: zh
+reasoning_mode: direct
+answer_format: single_choice_id_v1
+status: final

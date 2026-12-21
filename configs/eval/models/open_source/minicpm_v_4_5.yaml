@@ -1,0 +1,21 @@
+schema_version: uteval.model.v1
+model_id: minicpm_v_4_5
+display_name: MiniCPM-V 4.5
+category: open_source
+provider_config: configs/eval/providers/local/local_transformers.yaml
+runtime:
+  name: openbmb/MiniCPM-V-4_5
+  requested_version: daef484c35ec93210ec93c5e901f8f3e9b78ee34
+  input_transport: native_video
+  credential_env_var: USVQA_MINICPM_V_4_5_PATH
+  pricing: &local_pricing
+    currency: USD
+    input_per_million_tokens: 0.0
+    cached_input_per_million_tokens: 0.0
+    output_per_million_tokens: 0.0
+    per_request: 0.0
+    source: null
+    recorded_at: "2026-10-30T00:00:00Z"
+capabilities:
+  status: verified
+  eligible_protocols: [P1, P2, P3, P4]

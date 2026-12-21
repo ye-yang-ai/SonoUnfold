@@ -1,0 +1,167 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local secrets
+.env
+.env.*
+*.key
+*.pem
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw datasets and large medical/video artifacts
+Ultrasound video dataset/*
+!Ultrasound video dataset/Youtube/
+Ultrasound video dataset/Youtube/**
+!Ultrasound video dataset/Youtube/raw/
+!Ultrasound video dataset/Youtube/raw/metadata/
+!Ultrasound video dataset/Youtube/raw/metadata/*.csv
+!Ultrasound video dataset/Youtube/raw/metadata/*.json
+!Ultrasound video dataset/Youtube/raw/metadata/*.txt
+!Ultrasound video dataset/Youtube/raw/*.ps1
+!Ultrasound video dataset/Youtube/crop/
+!Ultrasound video dataset/Youtube/crop/metadata/
+!Ultrasound video dataset/Youtube/crop/metadata/*.csv
+!Ultrasound video dataset/Youtube/crop/metadata/*.json
+!Ultrasound video dataset/Youtube/crop/metadata/*.txt
+!Ultrasound video dataset/Youtube/crop/logs/
+!Ultrasound video dataset/Youtube/crop/logs/*.md
+!Ultrasound video dataset/Youtube/crop/logs/*.txt
+data/raw/
+data/interim/
+data/processed/
+data/sources/
+
+# Generated, self-contained dataset releases and packaging staging areas
+/data/releases/*
+!/data/releases/.gitkeep
+/data/release_staging/
+/data/selections/*.json
+
+# Access-controlled test holdout metadata
+/configs/eval/test_partition/*.yaml
+/data/selections/formal/
+/data/selections/test_public_holdout_v1/partition.json
+/data/selections/test_public_holdout_v1/holdout.selection.json
+/data/selections/test_public_holdout_v1/audit.json
+*.tar.zst
+*.tar.zst.sha256
+*.tar.zst.part-*
+*.tar.gz
+*.tar.gz.sha256
+*.zip
+*.zip.sha256
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wmv
+*.mpg
+*.mpeg
+*.dicom
+*.dcm
+*.nii
+*.nii.gz
+*.h5
+*.hdf5
+*.raw
+*.mhd
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rar
+
+# Model artifacts
+checkpoints/*
+!checkpoints/.gitkeep
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.onnx
+
+# Generated outputs
+outputs/*
+!outputs/results/
+!outputs/results/**
+!outputs/results_v1.5/
+!outputs/results_v1.5/**
+!outputs/closed/
+outputs/closed/*
+!outputs/closed/README.md
+!outputs/reports/
+!outputs/reports/.gitkeep
+!outputs/predictions/
+!outputs/predictions/.gitkeep
+!outputs/metrics/
+!outputs/metrics/.gitkeep
+
+# Local generated evaluation reports
+/outputs/reports/closed_api/
+/outputs/reports/p3_other_datasets_zh/
+/outputs/reports/p3_v1_4_en/
+/outputs/reports/p3_v1_4_zh/
+/outputs/reports/p3_v1_4_en_binary_choice_xy_v1
+/outputs/reports/p3_v1_4_en_binary_label_v1
+/outputs/reports/p3_v1_4_en_binary_choice_v1
+
+# Generated visual-choice assets (formal v1.4 questions expose exactly two choices)
+**/assets/p124/**/A.png
+**/assets/p124/**/B.png
+**/assets/overlays/**/A.png
+**/assets/overlays/**/B.png
+**/assets/overlays/**/C.png
+**/assets/overlays/**/D.png
+**/assets/future_candidates/**/A.png
+**/assets/future_candidates/**/B.png
+**/assets/future_candidates/**/C.png
+**/assets/future_candidates/**/D.png
+
+# Generated visual-choice assets in the v1.4 protocol layout
+/data/annotations/benchmark_v1.4/*/assets/P1_P2_P4/overlays/
+/data/annotations/benchmark_v1.4/*/assets/P1_P2_P4/P4_future_candidates/
+/data/annotations/benchmark_v1.4/*/assets/P3/overlays/
+
+# Generated visual-choice assets in the formal v1.5 QA build
+/data/annotations/benchmark_v1.5/assets/
+
+# Temporary files
+tmp/
+temp/
+*.log
+ABCD.png
+
+# Paper
+/paper/*
+!/paper/compile-main.ps1
+!/paper/manuscript/
+/paper/manuscript/*
+!/paper/manuscript/sections/
+!/paper/manuscript/tables/
+/paper/manuscript/tables/*
+!/paper/manuscript/tables/*.tex
+!/paper/references/
+/paper/references/*
+!/paper/references/library.bib

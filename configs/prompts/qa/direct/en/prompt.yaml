@@ -1,0 +1,10 @@
+schema_version: prompt_config.v2
+template_id: qa_single_choice_direct_en_v2
+template_path: configs/prompts/qa/direct/en/prompt.txt
+protocol_version: v2
+task: qa_single_choice
+prompt_family: direct
+language: en
+reasoning_mode: direct
+answer_format: single_choice_id_v1
+status: final

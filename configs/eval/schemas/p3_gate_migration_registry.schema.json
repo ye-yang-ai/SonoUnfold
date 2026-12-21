@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/p3_gate_migration_registry.schema.json",
+  "title": "UTEval P3 Gate migration registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "migration_policy_id",
+    "decision",
+    "target",
+    "source",
+    "experiment",
+    "execution_policy",
+    "models"
+  ],
+  "properties": {
+    "schema_version": {"const": "uteval.p3_gate_migration_registry.v1"},
+    "migration_policy_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "decision": {
+      "const": "adopt_completed_v1_4_gate_predictions_without_retesting"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "benchmark_version",
+        "release_id",
+        "data_release_digest",
+        "selection_digest",
+        "split",
+        "language"
+      ],
+      "properties": {
+        "benchmark_version": {"const": "1.5"},
+        "release_id": {"type": "string", "minLength": 1},
+        "data_release_digest": {"$ref": "#/$defs/digest"},
+        "selection_digest": {"$ref": "#/$defs/digest"},
+        "split": {"const": "test"},
+        "language": {"const": "en"}
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["benchmark_version", "scope", "compatibility_override"],
+      "properties": {
+        "benchmark_version": {"const": "1.4"},
+        "scope": {"type": "string", "minLength": 1},
+        "compatibility_override": {"const": "explicit_project_decision"}
+      }
+    },
+    "experiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["experiment_id", "root", "manifest", "report"],
+      "properties": {
+        "experiment_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "root": {"$ref": "#/$defs/repositoryPath"},
+        "manifest": {"$ref": "#/$defs/repositoryPath"},
+        "report": {"$ref": "#/$defs/repositoryPath"}
+      }
+    },
+    "execution_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allow_gate_retest",
+        "reuse_for_s_chain",
+        "schedule_only_unregistered_or_incomplete",
+        "missing_artifact_action"
+      ],
+      "properties": {
+        "allow_gate_retest": {"const": false},
+        "reuse_for_s_chain": {"const": true},
+        "schedule_only_unregistered_or_incomplete": {"const": true},
+        "missing_artifact_action": {"const": "block_and_restore"}
+      }
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/model"}
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "repositoryPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_id",
+        "model_profile",
+        "status",
+        "instance_count",
+        "gate_run",
+        "source_prefix",
+        "source_report",
+        "source_report_digest"
+      ],
+      "properties": {
+        "model_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_]*$"
+        },
+        "model_profile": {
+          "type": "string",
+          "pattern": "^configs/eval/models/(?:open_source|closed_source)/[^/]+\\.yaml$"
+        },
+        "status": {"const": "completed_migrated"},
+        "instance_count": {"type": "integer", "minimum": 1},
+        "gate_run": {"$ref": "#/$defs/repositoryPath"},
+        "source_prefix": {"type": "string", "minLength": 1},
+        "source_report": {"$ref": "#/$defs/repositoryPath"},
+        "source_report_digest": {"$ref": "#/$defs/digest"}
+      }
+    }
+  }
+}

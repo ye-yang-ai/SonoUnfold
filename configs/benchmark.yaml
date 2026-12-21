@@ -1,0 +1,211 @@
+# Canonical top-level configuration for Benchmark v1.4.
+
+benchmark:
+  name: "online_ultrasound_video_understanding"
+  version: "1.4"
+  framework: "5S3W"
+  paper_target: "CVPR 2027"
+  task: "causal and future-aware video question answering for non-cardiac ultrasound"
+  design_doc: "docs/benchmark/README.md"
+  qa_template_schema: "configs/benchmark_v1.4/qa_template_schema_v2.json"
+  trigger_policy_registry: "configs/benchmark_v1.4/trigger_policies_v2.json"
+
+# Model/media routing is normative for v1.4. See
+# docs/benchmark/01_protocols.md and docs/benchmark/04_model_io_and_runtime.md.
+model_input_policy:
+  version: "1.0"
+  transports:
+    native_video: "one_video_media_object"
+    multi_image: "ordered_canonical_frame_sequence"
+  eligible_protocols:
+    native_video: ["P1", "P2", "P3", "P4"]
+    multi_image: ["P2", "P3", "P4"]
+  protocol_transport:
+    P1:
+      native_video: "native_video"
+      multi_image: "not_eligible"
+    P2: "native_video"
+    P3: "multi_image"
+    P4: "multi_image"
+  dataset_p1_media:
+    thyroid_cine_clip:
+      container: "mp4"
+      fps: 24.0
+      materialization: "rebuild_from_canonical_frames_without_interpolation"
+    busv_breastvid:
+      container: "mp4"
+      fps: 24.0
+      materialization: "rebuild_from_canonical_frames_without_interpolation"
+    covidx_us:
+      container: "mp4"
+      materialization: "deterministic_unified_mp4_conversion"
+
+protocols:
+  P1:
+    name: "retrospective_full_video"
+    input: "full_video"
+    end_of_stream: true
+    source_end_known: true
+    reasoning_chain: "S1-S5"
+  P2:
+    name: "causal_snapshot"
+    checkpoints: [0.25, 0.50, 0.75]
+    input: "prefix_only"
+    end_of_stream: false
+    source_end_known: false
+    checkpoint_visible_to_model: false
+    total_frames_visible_to_model: false
+    reasoning_chain: "S1-S5"
+  P3:
+    name: "framewise_evidence_detection"
+    instance_unit: "one_video_one_target_event"
+    selected_trigger_policy_cardinality: 1
+    event_gate_cardinality: 1
+    event_gate_source: "selected_trigger_policy"
+    input: "incremental_stream"
+    frame_stride: 1
+    stop_conditions: ["first_positive", "video_end"]
+    end_of_stream: false
+    source_end_known: false
+    execution_tracks: ["model_triggered", "gold_triggered"]
+    same_query_frame_within_track: true
+    reasoning_chain: "S1-S5_after_first_positive"
+    trigger_policy_registry: "configs/benchmark_v1.4/p3_optimized_trigger_policies.json"
+    negative_stream_policy: "exclude_from_release"
+  P4:
+    name: "future_aware_scan_forecasting"
+    input: "fixed_history_window"
+    time_basis: "benchmark_clock"
+    benchmark_fps: 4.0
+    source_time_role: "audit_only"
+    time_metadata_visible_to_model: false
+    history_duration_seconds: 3.0
+    input_sampling_fps: 4.0
+    history_frame_count: 13
+    forecast_horizon_seconds: 3.0
+    future_frame_count: 12
+    temporal_interval: "(q,q+F]"
+    short_track:
+      dataset: "maternal_fetal_iugc2024"
+      history_duration_seconds: 0.5
+      input_sampling_fps: 4.0
+      history_frame_count: 3
+      forecast_horizon_seconds: 1.0
+      future_frame_count: 4
+    end_of_stream: false
+    source_end_known: false
+    future_gold_visibility: "evaluator_only"
+    reasoning_chain: "W1-W2-W3"
+
+reasoning:
+  skills:
+    S1: "scan_context"
+    S2: "view_adequacy"
+    S3: "temporal_evidence"
+    S4: "spatial_grounding"
+    S5: "actionable_output"
+  forecast_steps:
+    W1: "whether"
+    W2: "when"
+    W3: "what"
+  modes: ["direct", "model_conditioned", "gold_conditioned"]
+  cot_execution:
+    stage_unit: "skill_or_forecast_step"
+    within_stage_execution: "independent"
+    stage_transition: "barrier_after_all_effective_items"
+    direct_dependency_policy: "all_effective_items_in_previous_available_stage"
+    context_policy: "cumulative_all_prior_stages"
+    context_format: "structured_answer_bundle"
+    output_key_source: "template_cot.output_key"
+    branch_policy: "only_templates_selected_for_current_instance"
+    answer_source_by_mode:
+      direct: "none"
+      model_conditioned: "model_prediction"
+      gold_conditioned: "gold_answer"
+    p4_model_conditioned_termination: "stop_after_w1_model_negative"
+
+dataset_protocol_limits:
+  covid_blues: ["P1"]
+  covidx_us: ["P1"]
+  pocovid_pocus: ["P1"]
+
+scope:
+  include:
+    - "public ultrasound videos or cine clips"
+    - "non-cardiac organs and point-of-care ultrasound"
+    - "questions answerable from visual content plus public dataset labels"
+  exclude:
+    - "cardiac echocardiography in the core benchmark"
+    - "single-image-only datasets unless used only for auxiliary analysis"
+    - "questions requiring unsupported clinical diagnosis"
+
+video_sampling:
+  default_strategy: "uniform"
+  applies_to: ["P1", "P2"]
+  num_frames:
+    pilot: 8
+    default: 16
+    stress_test: 32
+  preserve_temporal_order: true
+  protocol_overrides:
+    P3: "all_frames_in_order_at_frame_stride"
+    P4: "fixed_history_window_from_query"
+
+qa_taxonomy:
+  - id: organ_recognition
+    name: "器官与解剖结构识别"
+    answer_type: "categorical"
+  - id: view_plane
+    name: "切面/视角识别"
+    answer_type: "categorical"
+  - id: pathology_presence
+    name: "病灶或异常征象判断"
+    answer_type: "yes_no_or_categorical"
+  - id: temporal_reasoning
+    name: "视频时序变化理解"
+    answer_type: "multiple_choice_or_short"
+  - id: quality_artifact
+    name: "检查质量与伪影判断"
+    answer_type: "categorical"
+  - id: localization
+    name: "跨帧定位与事件理解"
+    answer_type: "multiple_choice_or_short"
+
+answer_policy:
+  preferred_formats:
+    - "multiple_choice"
+    - "yes_no"
+    - "short_categorical"
+  avoid:
+    - "free-form diagnosis without label support"
+    - "questions that require private clinical context"
+    - "questions whose answer is not visually grounded"
+  protocol_overrides:
+    image_choice_questions: "exactly_two_choices"
+
+metrics:
+  classification:
+    - "accuracy"
+    - "macro_f1"
+  generative:
+    - "exact_match_after_normalization"
+    - "category_match"
+  analysis_slices:
+    - "organ_system"
+    - "dataset"
+    - "question_type"
+    - "video_length"
+    - "label_source"
+
+baselines:
+  models:
+    - name: "TODO"
+      provider: "TODO"
+      input_mode: "capability_routed"
+      status: "not_started"
+
+reproducibility:
+  save_prompts: true
+  save_model_version: true
+  save_sampling_config: true
+  save_failure_logs: true

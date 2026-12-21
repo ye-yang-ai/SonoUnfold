@@ -1,0 +1,9 @@
+schema_version: prompt_family_manifest.v1
+family: qa_single_choice_direct
+protocol_version: v2
+language: zh
+template_path: configs/prompts/qa/direct/zh/prompt.txt
+config_path: configs/prompts/qa/direct/zh/prompt.yaml
+answer_format: single_choice_id_v1
+status: final
+blocked_by: []

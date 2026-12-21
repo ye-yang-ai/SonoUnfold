@@ -1,0 +1,21 @@
+schema_version: uteval.model.v1
+model_id: medgemma_1_5_4b
+display_name: MedGemma 1.5 4B
+category: medical
+provider_config: configs/eval/providers/local/local_transformers.yaml
+runtime:
+  name: google/medgemma-1.5-4b-it
+  requested_version: 91850547d9f0b2fdd21aa7c5f4f3d1a8a52c243b
+  input_transport: multi_image
+  credential_env_var: USVQA_MEDGEMMA_1_5_4B_PATH
+  pricing: &local_pricing
+    currency: USD
+    input_per_million_tokens: 0.0
+    cached_input_per_million_tokens: 0.0
+    output_per_million_tokens: 0.0
+    per_request: 0.0
+    source: null
+    recorded_at: "2026-10-30T00:00:00Z"
+capabilities:
+  status: verified
+  eligible_protocols: [P3, P4]

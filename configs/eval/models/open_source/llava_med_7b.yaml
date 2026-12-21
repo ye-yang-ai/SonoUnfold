@@ -1,0 +1,21 @@
+schema_version: uteval.model.v1
+model_id: llava_med_7b
+display_name: LLaVA-Med
+category: medical
+provider_config: configs/eval/providers/local/local_transformers.yaml
+runtime:
+  name: microsoft/llava-med-v1.5-mistral-7b
+  requested_version: 91bb16c122001ddc9cf1fd36ce1dae09448943a2
+  input_transport: multi_image
+  credential_env_var: USVQA_LLAVA_MED_7B_PATH
+  pricing: &local_pricing
+    currency: USD
+    input_per_million_tokens: 0.0
+    cached_input_per_million_tokens: 0.0
+    output_per_million_tokens: 0.0
+    per_request: 0.0
+    source: null
+    recorded_at: "2026-10-30T00:00:00Z"
+capabilities:
+  status: verified
+  eligible_protocols: [P3, P4]

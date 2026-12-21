@@ -1,0 +1,91 @@
+{
+  "dataset": "busv_breastvid",
+  "version": "busv_breastvid_qa_profiles_v2_automatic_rule_gold",
+  "profiles": [
+    {
+      "profile_id": "busv_p1_p3_v1",
+      "input_splits": [
+        "train",
+        "val"
+      ],
+      "output_splits": [
+        "train",
+        "test"
+      ],
+      "split_policy": {
+        "method": "frozen_assignment",
+        "allowed_splits": [
+          "train",
+          "test"
+        ],
+        "write_separate_manifest": true,
+        "modify_source_video_manifest": false,
+        "assignment_path": "data/annotations/benchmark_v1.4/split_assignments.jsonl",
+        "assignment_sha256": "5211c15ff694db457e10f56f1cb848e83804bf9d06504f973fd3598a85a20b91"
+      },
+      "enabled_protocols": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "deferred_protocols": {},
+      "p4_track": "P4-Core",
+      "p4_time_basis": "benchmark_clock",
+      "p4_source_time_role": "audit_only",
+      "p4_target_policy": "p3_valid_detection_window_start_frame_v1",
+      "p4_history_seconds": 3.0,
+      "p4_input_sampling_fps": 4.0,
+      "p4_history_frame_count": 13,
+      "p4_forecast_horizon_seconds": 3.0,
+      "p4_forecast_frame_count": 12,
+      "p4_bins_seconds": [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          2.0
+        ],
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "p4_instance_scope": "single_instance_only",
+      "p4_selection_seed": 20260921,
+      "p4_chain_policy": "complete_positive_only",
+      "p4_w3_distractor_video_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback",
+      "p2_checkpoint_ratios": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "p3_trigger_policy_by_scope": {
+        "single_instance": "p3.busv.single_high_bbox_area_onset",
+        "multi_instance": "p3.busv.multi_first_confirmed_window"
+      },
+      "review_policy": {
+        "mode": "automatic_rule_gold",
+        "per_item_review_required": false,
+        "publication_requires_zero_validation_errors": true,
+        "manual_override_optional": true,
+        "manual_override_requires_reason": true
+      },
+      "expected_static_generation_audit": {
+        "videos": 182,
+        "single_instance_videos": 173,
+        "multi_instance_videos": 9,
+        "trigger_events": 182,
+        "qa_derived_evidence": 3437,
+        "qa_by_protocol": {
+          "P1": 719,
+          "P2": 2718,
+          "P4": 414
+        },
+        "qa_total": 3851
+      }
+    }
+  ]
+}

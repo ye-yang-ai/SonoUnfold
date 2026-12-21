@@ -1,0 +1,62 @@
+schema_version: uteval.eval_suite.v1
+suite_id: formal
+purpose: formal
+split: test
+languages: [en]
+release_policy:
+  allowed_statuses: [final]
+selection:
+  policy: deterministic_per_protocol_release_order
+  datasets:
+    - brachial_plexus_us
+    - busv_breastvid
+    - covid_blues
+    - covidx_us
+    - maternal_fetal_iugc2024
+    - pocovid_pocus
+    - thyroid_cine_clip
+  protocols: [P1, P2, P3, P4]
+  stages: [S1, S2, S3, S4, S5, W1, W2, W3]
+  response_types: [single_choice, numeric_interval]
+  max_samples_per_protocol: null
+reasoning_modes:
+  P1: [direct, model_conditioned, gold_conditioned]
+  P2: [direct, model_conditioned, gold_conditioned]
+  P3: [direct, model_conditioned, gold_conditioned]
+  P4: [direct, model_conditioned]
+prompts:
+  direct: configs/prompts/qa/direct/en/prompt.yaml
+  model_conditioned: configs/prompts/qa/conditioned/en/model_conditioned.yaml
+  gold_conditioned: configs/prompts/qa/conditioned/en/gold_conditioned.yaml
+  p3_gate_registry: configs/prompts/registry.yaml
+  protocol_overrides:
+    P4:
+      direct: configs/prompts/p4/direct/en/prompt.yaml
+      model_conditioned: configs/prompts/p4/conditioned/en/model_conditioned.yaml
+runtime:
+  input_policy:
+    condition: causal_video
+    sampling_strategy: release_native_v1
+    p1_frame_count: null
+    p2_frame_count: null
+    p4_use_query_sampled_frame_indices: true
+    preserve_temporal_order: true
+    choice_permutation:
+      enabled: true
+      algorithm: sha256_rank
+      version: "1"
+      global_seed: uteval-choice-order-v1
+  output_policy:
+    decoding: constrained_choice_v1
+    serialization: single_choice_json_v1
+  failure_policy:
+    include_failures_in_denominator: true
+    retry_parse_failures: false
+    retry_retryable_api_errors: false
+  cache:
+    enabled: false
+    namespace: "{run_id}"
+    share_across_reasoning_modes: false
+  random_seed: 20261030
+output:
+  root: outputs/experiments

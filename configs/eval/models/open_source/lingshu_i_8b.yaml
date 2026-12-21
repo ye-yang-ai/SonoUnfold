@@ -1,0 +1,23 @@
+schema_version: uteval.model.v1
+model_id: lingshu_i_8b
+display_name: Lingshu-I-8B
+category: medical
+provider_config: configs/eval/providers/local/local_transformers.yaml
+runtime:
+  name: lingshu-medical-mllm/Lingshu-I-8B
+  requested_version: b004bfc0554d90bd44baedf4de08c361e71ef017
+  input_transport: multi_image
+  credential_env_var: USVQA_LINGSHU_I_8B_PATH
+  release_cuda_cache_after_request: true
+  language_mlp_token_chunk_size: 8192
+  pricing: &local_pricing
+    currency: USD
+    input_per_million_tokens: 0.0
+    cached_input_per_million_tokens: 0.0
+    output_per_million_tokens: 0.0
+    per_request: 0.0
+    source: null
+    recorded_at: "2026-10-30T00:00:00Z"
+capabilities:
+  status: verified
+  eligible_protocols: [P3, P4]

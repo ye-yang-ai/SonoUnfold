@@ -1,0 +1,88 @@
+{
+  "dataset": "brachial_plexus_us",
+  "version": "brachial_plexus_us_qa_profiles_v1",
+  "profiles": [
+    {
+      "profile_id": "brachial_all_5s3w_v1",
+      "input_splits": [
+        "unassigned"
+      ],
+      "output_splits": [
+        "train",
+        "test"
+      ],
+      "split_policy": {
+        "method": "frozen_assignment",
+        "assignment_path": "data/annotations/benchmark_v1.4/split_assignments.jsonl",
+        "assignment_sha256": "5211c15ff694db457e10f56f1cb848e83804bf9d06504f973fd3598a85a20b91",
+        "allowed_splits": ["train", "test"],
+        "write_separate_manifest": true,
+        "modify_source_video_manifest": false
+      },
+      "enabled_protocols": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "p2_checkpoint_ratios": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "stable_window_duration_sec": 1.0,
+      "minimum_trend_points": 5,
+      "minimum_trend_duration_sec": 0.5,
+      "distance_trend_epsilon_per_sec": 0.01,
+      "closest_approach_epsilon": 0.01,
+      "overlap_min_pixels": 20,
+      "overlap_min_needle_ratio": 0.01,
+      "mask_binarization_threshold": 128,
+      "p4_track": "P4-Core",
+      "p4_time_basis": "benchmark_clock",
+      "p4_source_time_role": "audit_only",
+      "p4_history_seconds": 3.0,
+      "p4_input_sampling_fps": 4.0,
+      "p4_history_frame_count": 13,
+      "forecast_horizon_seconds": 3.0,
+      "p4_forecast_frame_count": 12,
+      "p4_bins_seconds": [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          2.0
+        ],
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "p4_selection_seed": 20260921,
+      "p4_chain_policy": "complete_positive_only",
+      "p4_w3_distractor_video_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback",
+      "p4_enabled_tracks": [
+        "nerve_target_no_needle_mask"
+      ],
+      "representative_frame_policy": "middle_frame_of_longest_stable_run",
+      "overlay_policy": {
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "p3_runtime_asset_strategy_by_track": {
+          "nerve_target_with_needle_mask": "precompute_all_joint_geometry_eligible_frames",
+          "nerve_target_no_needle_mask": "deterministic_on_demand_cache"
+        },
+        "require_reference_asset": true,
+        "use_original_frame_dimensions": true
+      },
+      "calibration": {
+        "stable_window_note": "A 1.0 second window retained 220 of 236 observed positive target runs in the source evidence audit.",
+        "distance_note": "Distances are normalized by image diagonal; 0.01 per second defines the trend dead band.",
+        "mask_note": "Canonical grayscale masks are binarized at pixel value >=128. This excludes the Sonosite needle-mask background near value 30 while retaining the needle trajectory near value 218.",
+        "overlap_note": "After >=128 mask binarization, 126/964 joint-valid frames had nonzero overlap. Requiring at least 20 pixels and 0.01 of needle area retains 91 clear-overlap frames and rejects isolated pixel contact."
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+version: 1
+output_dir: benchmark_v1.4
+
+video_extensions:
+  - .avi
+  - .gif
+  - .mkv
+  - .mov
+  - .mp4
+  - .mpeg
+  - .mpg
+  - .wmv
+
+datasets:
+  maternal_fetal_iugc2024:
+    dataset_id: maternal_fetal_iugc2024
+    root: "Ultrasound video dataset/Maternal-Fetal Ultrasound Video Dataset"
+    output_dir: benchmark_v1.4
+    sources:
+      - glob: "train-20251119T060603Z-1-001/train/videos/*"
+        namespace: train
+        split: train
+      - glob: "val-20251119T054616Z-1-001/val/videos/*"
+        namespace: val
+        split: val
+      - glob: "test-20251119T054614Z-1-001/test/videos/*"
+        namespace: test
+        split: test
+
+  brachial_plexus_us:
+    dataset_id: brachial_plexus_us
+    root: "Ultrasound video dataset/Brachial Plexus US"
+    output_dir: benchmark_v1.4
+    sources:
+      - glob: "data/Butterfly/videos/*"
+        namespace: butterfly
+        split: unassigned
+        attributes:
+          device: Butterfly
+      - glob: "data/eSaote/videos/*"
+        namespace: esaote
+        split: unassigned
+        attributes:
+          device: eSaote
+      - glob: "data/Sonosite/videos/*"
+        namespace: sonosite
+        split: unassigned
+        attributes:
+          device: Sonosite
+
+  covid_blues:
+    dataset_id: covid_blues
+    root: "Ultrasound video dataset/COVID-BLUES"
+    output_dir: benchmark_v1.4
+    sources:
+      - glob: "lus_videos/*"
+        namespace: lus
+        split: unassigned
+
+  covidx_us:
+    dataset_id: covidx_us
+    root: "Ultrasound video dataset/COVIDx-US"
+    output_dir: benchmark_v1.4
+    sources:
+      - glob: "data/video/original/*"
+        namespace: v1_5
+        split: unassigned
+    allowlist:
+      path: "labels/CovidxUS1.5_metadata.xlsx"
+      id_column: id
+      extension_column: filetype
+
+  pocovid_pocus:
+    dataset_id: pocovid_pocus
+    root: "Ultrasound video dataset/POCOVID POCUS"
+    output_dir: benchmark_v1.4
+    sources:
+      - glob: "pocus_videos/convex/*"
+        namespace: convex
+        split: unassigned
+        attributes:
+          probe_group: convex
+      - glob: "pocus_videos/linear/**/*"
+        namespace: linear
+        split: unassigned
+        attributes:
+          probe_group: linear

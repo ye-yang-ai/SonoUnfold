@@ -1,0 +1,472 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/run_config.schema.json",
+  "title": "USVQA RunConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "created_at",
+    "benchmark",
+    "code",
+    "selection",
+    "model",
+    "prompt",
+    "input_policy",
+    "failure_policy",
+    "cache",
+    "output_dir",
+    "random_seed"
+  ],
+  "properties": {
+    "schema_version": {"enum": ["1.0", "1.1", "2.0"]},
+    "run_id": {"type": "string", "minLength": 1},
+    "created_at": {"type": "string", "format": "date-time"},
+    "benchmark": {"$ref": "#/$defs/benchmark"},
+    "code": {"$ref": "#/$defs/code"},
+    "selection": {"$ref": "#/$defs/selection"},
+    "model": {"$ref": "#/$defs/model"},
+    "prompt": {"$ref": "#/$defs/prompt"},
+    "output_policy": {"$ref": "#/$defs/outputPolicy"},
+    "input_policy": {"$ref": "#/$defs/inputPolicy"},
+    "failure_policy": {"$ref": "#/$defs/failurePolicy"},
+    "cache": {"$ref": "#/$defs/cache"},
+    "direct_anchor": {"$ref": "#/$defs/directAnchor"},
+    "output_dir": {"type": "string", "minLength": 1},
+    "random_seed": {"type": "integer", "minimum": 0}
+  },
+  "$defs": {
+    "directAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id", "run_dir", "run_config_digest", "compiled_inputs_digest",
+        "predictions_digest", "anchor_stage", "eligible_chain_ids_digest",
+        "selection_digest", "anchor_items_digest", "audit_report_digest"
+      ],
+      "properties": {
+        "run_id": {"type": "string", "minLength": 1},
+        "run_dir": {"type": "string", "minLength": 1},
+        "run_config_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "compiled_inputs_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "predictions_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "anchor_stage": {"enum": ["S1", "S2", "W1", "chain_first"]},
+        "eligible_chain_ids_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "selection_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "anchor_items_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "audit_report_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "p3_gate_run_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "benchmarkIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "benchmark_version",
+        "git_commit",
+        "data_release_digest",
+        "schema_digest",
+        "prompt_bundle_digest",
+        "selection_digest",
+        "scorer_digest"
+      ],
+      "properties": {
+        "benchmark_version": {
+          "const": "1.5"
+        },
+        "git_commit": {
+          "type": "string",
+          "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "data_release_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "schema_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "prompt_bundle_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "selection_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scorer_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "benchmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "qa_source_digest"],
+      "properties": {
+        "name": {"const": "online_ultrasound_video_understanding"},
+        "version": {"const": "1.5"},
+        "qa_source_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "dynamic_qa_source": {"type": "string", "minLength": 1},
+        "release_root": {"type": "string", "minLength": 1},
+        "release_status": {"enum": ["release_candidate", "final"]},
+        "identity": {"$ref": "#/$defs/benchmarkIdentity"}
+      }
+    },
+    "code": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["git_commit", "dirty_worktree"],
+      "properties": {
+        "git_commit": {"type": "string", "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"},
+        "dirty_worktree": {"type": "boolean"}
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "datasets",
+        "splits",
+        "protocols",
+        "stages",
+        "max_videos"
+      ],
+      "properties": {
+        "datasets": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "splits": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["train", "val", "test"]}
+        },
+        "protocols": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["P1", "P2", "P3", "P4"]}
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["S1", "S2", "S3", "S4", "S5", "W1", "W2", "W3"]}
+        },
+        "suite_manifest": {"type": "string", "minLength": 1},
+        "pilot_manifest": {"type": ["string", "null"], "minLength": 1},
+        "purpose": {"enum": ["smoke", "pilot", "formal"]},
+        "language": {"const": "en"},
+        "max_videos": {"type": ["integer", "null"], "minimum": 1},
+        "response_types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["single_choice", "numeric_interval", "free_text"]}
+        },
+        "selection_manifest": {"type": "string", "minLength": 1},
+        "selection_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "qa_ids_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "p3_ids_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "p3_gate_run_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "selection_scope": {"enum": ["candidate", "full"]}
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "name",
+        "requested_version",
+        "input_transport",
+        "temperature",
+        "max_output_tokens",
+        "timeout_seconds",
+        "max_retries",
+        "concurrency",
+        "credential_env_var",
+        "pricing"
+      ],
+      "properties": {
+        "profile_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_]*$"},
+        "profile_path": {"type": "string", "pattern": "^configs/eval/models/(open_source|closed_source)/"},
+        "profile_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "provider_config_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "provider_class": {"enum": ["local", "api"]},
+        "category": {"enum": ["open_source", "medical", "commercial"]},
+        "display_name": {"type": "string", "minLength": 1},
+        "provider": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "requested_version": {"type": ["string", "null"], "minLength": 1},
+        "base_url": {"type": "string", "format": "uri"},
+        "wire_api": {"enum": ["chat_completions", "responses", "anthropic_messages"]},
+        "input_transport": {"enum": ["multi_image", "native_video"]},
+        "temperature": {"type": "number", "minimum": 0},
+        "max_output_tokens": {"type": "integer", "minimum": 1},
+        "timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "max_retries": {"type": "integer", "minimum": 0},
+        "concurrency": {"type": "integer", "minimum": 1},
+        "max_cost_ca": {"type": "number", "exclusiveMinimum": 0},
+        "video_fps": {"type": "number", "exclusiveMinimum": 0},
+        "device_placement": {
+          "enum": ["single_gpu", "auto_cpu_offload"]
+        },
+        "max_gpu_memory_gib": {
+          "oneOf": [
+            {"type": "number", "exclusiveMinimum": 0},
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {"type": "number", "exclusiveMinimum": 0}
+            },
+            {"type": "null"}
+          ]
+        },
+        "max_cpu_memory_gib": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0
+        },
+        "release_cuda_cache_after_request": {
+          "type": "boolean"
+        },
+        "cuda_allocator_expandable_segments": {
+          "type": "boolean"
+        },
+        "qwen_cap_pixels_per_frame": {
+          "type": "boolean"
+        },
+        "standard_attention_implementation": {
+          "enum": ["eager", "sdpa", "flex_attention", null]
+        },
+        "standard_vision_batch_size": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "image_max_pixels": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "llava_vision_batch_size": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "llava_attention_implementation": {
+          "enum": ["eager", "sdpa", "flash_attention_2", null]
+        },
+        "hf_internvl_vision_batch_size": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "language_mlp_token_chunk_size": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "internvl_vision_batch_size": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "internvl_llm_attention_implementation": {
+          "enum": ["eager", "sdpa", null]
+        },
+        "internvl_tokenizer_model_max_length": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "internvl_image_size": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "credential_env_var": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "pricing": {"$ref": "#/$defs/pricing"}
+      }
+    },
+    "pricing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "currency",
+        "input_per_million_tokens",
+        "cached_input_per_million_tokens",
+        "output_per_million_tokens",
+        "per_request",
+        "source",
+        "recorded_at"
+      ],
+      "properties": {
+        "currency": {"type": "string", "pattern": "^(CA|[A-Z]{3})$"},
+        "input_per_million_tokens": {"type": ["number", "null"], "minimum": 0},
+        "cached_input_per_million_tokens": {"type": ["number", "null"], "minimum": 0},
+        "output_per_million_tokens": {"type": ["number", "null"], "minimum": 0},
+        "per_request": {"type": ["number", "null"], "minimum": 0},
+        "source": {"type": ["string", "null"], "minLength": 1},
+        "recorded_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "prompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["template_id", "template_digest", "language", "reasoning_mode", "answer_format"],
+      "properties": {
+        "template_id": {"type": "string", "minLength": 1},
+        "template_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "language": {"enum": ["zh", "en"]},
+        "reasoning_mode": {"enum": ["direct", "model_conditioned", "gold_conditioned"]},
+        "answer_format": {"enum": ["single_choice_json_v1", "single_choice_id_v1", "free_text_v1"]}
+      }
+    },
+    "outputPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decoding", "serialization"],
+      "properties": {
+        "decoding": {"enum": ["constrained_choice_v1", "free_text_v1"]},
+        "serialization": {"enum": ["single_choice_json_v1", "raw_text_v1"]}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "decoding": {"const": "constrained_choice_v1"},
+            "serialization": {"const": "single_choice_json_v1"}
+          }
+        },
+        {
+          "properties": {
+            "decoding": {"const": "free_text_v1"},
+            "serialization": {"const": "raw_text_v1"}
+          }
+        }
+      ]
+    },
+    "inputPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "condition",
+        "sampling_strategy",
+        "p1_frame_count",
+        "p2_frame_count",
+        "p4_use_query_sampled_frame_indices",
+        "preserve_temporal_order",
+        "choice_permutation"
+      ],
+      "properties": {
+        "condition": {
+          "enum": [
+            "causal_video",
+            "text_only",
+            "single_frame",
+            "shuffled_frames",
+            "future_leakage_oracle"
+          ]
+        },
+        "sampling_strategy": {"enum": ["uniform_v1", "release_native_v1"]},
+        "p1_frame_count": {"type": ["integer", "null"], "minimum": 1},
+        "p2_frame_count": {"type": ["integer", "null"], "minimum": 1},
+        "p4_use_query_sampled_frame_indices": {"const": true},
+        "preserve_temporal_order": {"type": "boolean"},
+        "choice_permutation": {"$ref": "#/$defs/choicePermutation"}
+      }
+    },
+    "choicePermutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "algorithm", "version", "global_seed"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "algorithm": {"const": "sha256_rank"},
+        "version": {"const": "1"},
+        "global_seed": {"type": "string", "minLength": 1}
+      }
+    },
+    "failurePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "include_failures_in_denominator",
+        "retry_parse_failures",
+        "retry_retryable_api_errors"
+      ],
+      "properties": {
+        "include_failures_in_denominator": {"const": true},
+        "retry_parse_failures": {"const": false},
+        "retry_retryable_api_errors": {"type": "boolean"}
+      }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "namespace", "share_across_reasoning_modes"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "namespace": {"type": "string", "minLength": 1},
+        "share_across_reasoning_modes": {"const": false}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {"const": "2.0"},
+          "prompt": {
+            "properties": {"reasoning_mode": {"const": "model_conditioned"}},
+            "required": ["reasoning_mode"]
+          }
+        },
+        "required": ["schema_version", "prompt"]
+      },
+      "then": {"required": ["direct_anchor"]},
+      "else": {
+        "if": {"properties": {"schema_version": {"const": "2.0"}}},
+        "then": {"not": {"required": ["direct_anchor"]}}
+      }
+    },
+    {
+      "if": {
+        "required": ["schema_version"],
+        "properties": {"schema_version": {"enum": ["1.1", "2.0"]}}
+      },
+      "then": {"required": ["output_policy"]},
+      "else": {"not": {"required": ["output_policy"]}}
+    },
+    {
+      "if": {
+        "required": ["schema_version"],
+        "properties": {"schema_version": {"const": "2.0"}}
+      },
+      "then": {
+        "properties": {
+          "benchmark": {
+            "required": ["release_root", "release_status", "identity"]
+          },
+          "selection": {
+            "required": [
+              "suite_manifest",
+              "purpose",
+              "language",
+              "selection_manifest",
+              "selection_digest",
+              "qa_ids_digest",
+              "p3_ids_digest"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "selection": {"required": ["pilot_manifest"]}
+        }
+      }
+    }
+  ]
+}

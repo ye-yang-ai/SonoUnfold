@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uteval.local/schemas/split_manifest.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "benchmark_version", "status", "assignment_version",
+    "formal_evaluation_split", "splits", "frozen_assignment_sha256",
+    "public_assignment_sha256", "split_statistics_sha256", "split_audit_sha256",
+    "qa_manifest_input_sha256", "qa_git_commit", "split_signer_sha256",
+    "governance_bundle_sha256", "counts", "release_issued"
+  ],
+  "properties": {
+    "schema_version": {"const": "uteval_split_manifest.v1"},
+    "benchmark_version": {"const": "1.5"},
+    "status": {"enum": ["split_final_audited", "split_blocked"]},
+    "assignment_version": {"const": "benchmark_v1.4_train_test_90_10_20261017"},
+    "formal_evaluation_split": {"const": "test"},
+    "splits": {"const": ["train", "test"]},
+    "frozen_assignment_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "public_assignment_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "split_statistics_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "split_audit_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "qa_manifest_input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "qa_git_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "split_signer_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "governance_bundle_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "counts": {"type": "object"},
+    "release_issued": {"const": false}
+  }
+}

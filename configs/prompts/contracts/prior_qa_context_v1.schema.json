@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "prior_qa_context_v1.schema.json",
+  "title": "USVQA model-visible prior-stage question-answer context",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "stages"],
+  "properties": {
+    "schema_version": {"const": "prior_qa_context.v1"},
+    "stages": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/stage"}
+    }
+  },
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "items"],
+      "properties": {
+        "stage": {
+          "enum": ["S1", "S2", "S3", "S4", "S5", "W1", "W2", "W3"]
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/item"}
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "answer_id", "answer_text", "status"],
+      "properties": {
+        "question": {"type": "string", "minLength": 1},
+        "answer_id": {
+          "oneOf": [
+            {"type": "string", "pattern": "^[A-Z]$"},
+            {"type": "null"}
+          ]
+        },
+        "answer_text": {
+          "oneOf": [
+            {"type": "string", "minLength": 1},
+            {"type": "null"}
+          ]
+        },
+        "status": {"enum": ["answered", "missing_or_invalid"]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "answered"}}},
+          "then": {
+            "properties": {
+              "answer_id": {"type": "string", "pattern": "^[A-Z]$"},
+              "answer_text": {"type": "string", "minLength": 1}
+            }
+          },
+          "else": {
+            "properties": {
+              "answer_id": {"type": "null"},
+              "answer_text": {"type": "null"}
+            }
+          }
+        }
+      ]
+    }
+  }
+}

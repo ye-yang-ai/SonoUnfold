@@ -1,0 +1,21 @@
+schema_version: uteval.model.v1
+model_id: huatuogpt_vision_7b
+display_name: HuatuoGPT-Vision-7B
+category: medical
+provider_config: configs/eval/providers/local/local_transformers.yaml
+runtime:
+  name: FreedomIntelligence/HuatuoGPT-Vision-7B
+  requested_version: 34dfcdbb7728ff38da865839f342b88c4cf6ef39
+  input_transport: multi_image
+  credential_env_var: USVQA_HUATUOGPT_VISION_7B_PATH
+  pricing: &local_pricing
+    currency: USD
+    input_per_million_tokens: 0.0
+    cached_input_per_million_tokens: 0.0
+    output_per_million_tokens: 0.0
+    per_request: 0.0
+    source: null
+    recorded_at: "2026-10-30T00:00:00Z"
+capabilities:
+  status: verified
+  eligible_protocols: [P3, P4]

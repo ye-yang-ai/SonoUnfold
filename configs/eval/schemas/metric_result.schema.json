@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/metric_result.schema.json",
+  "title": "USVQA MetricResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "benchmark_version",
+    "generated_at",
+    "counts",
+    "metrics",
+    "breakdowns",
+    "protocol_metrics",
+    "resource_usage",
+    "artifacts"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "run_id": {"type": "string", "minLength": 1},
+    "benchmark_version": {"const": "1.5"},
+    "identity": {"$ref": "#/$defs/benchmarkIdentity"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "counts": {"$ref": "#/$defs/counts"},
+    "metrics": {"$ref": "#/$defs/overallMetrics"},
+    "breakdowns": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/breakdown"}
+    },
+    "protocol_metrics": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[A-Za-z0-9_.-]+$"},
+      "additionalProperties": {"$ref": "#/$defs/metricMap"}
+    },
+    "resource_usage": {"$ref": "#/$defs/resourceUsage"},
+    "artifacts": {"$ref": "#/$defs/artifacts"}
+  },
+  "$defs": {
+    "benchmarkIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "benchmark_version",
+        "git_commit",
+        "data_release_digest",
+        "schema_digest",
+        "prompt_bundle_digest",
+        "selection_digest",
+        "scorer_digest"
+      ],
+      "properties": {
+        "benchmark_version": {
+          "const": "1.5"
+        },
+        "git_commit": {
+          "type": "string",
+          "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        "data_release_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "schema_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "prompt_bundle_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "selection_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scorer_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "selected_items",
+        "prediction_records",
+        "scored_items",
+        "correct_items",
+        "api_failures",
+        "parse_failures",
+        "missing_predictions"
+      ],
+      "properties": {
+        "selected_items": {"type": "integer", "minimum": 0},
+        "prediction_records": {"type": "integer", "minimum": 0},
+        "scored_items": {"type": "integer", "minimum": 0},
+        "correct_items": {"type": "integer", "minimum": 0},
+        "api_failures": {"type": "integer", "minimum": 0},
+        "parse_failures": {"type": "integer", "minimum": 0},
+        "missing_predictions": {"type": "integer", "minimum": 0},
+        "n_default_incorrect": {"type": "integer", "minimum": 0}
+      }
+    },
+    "metricMap": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[A-Za-z0-9_.-]+$"},
+      "additionalProperties": {"type": ["number", "null"]}
+    },
+    "overallMetrics": {
+      "type": "object",
+      "required": [
+        "accuracy",
+        "macro_f1",
+        "format_compliance_rate",
+        "parse_failure_rate",
+        "api_failure_rate",
+        "missing_prediction_rate"
+      ],
+      "properties": {
+        "accuracy": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "macro_f1": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "format_compliance_rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "parse_failure_rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "api_failure_rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "missing_prediction_rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1}
+      },
+      "propertyNames": {"pattern": "^[A-Za-z0-9_.-]+$"},
+      "additionalProperties": {"type": ["number", "null"]}
+    },
+    "breakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dimensions", "counts", "metrics"],
+      "properties": {
+        "dimensions": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": ["string", "number", "integer", "boolean", "null"]
+          }
+        },
+        "counts": {"$ref": "#/$defs/counts"},
+        "metrics": {"$ref": "#/$defs/metricMap"}
+      }
+    },
+    "resourceUsage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requests",
+        "retries",
+        "latency_ms_total",
+        "input_tokens",
+        "output_tokens",
+        "estimated_cost"
+      ],
+      "properties": {
+        "requests": {"type": "integer", "minimum": 0},
+        "retries": {"type": "integer", "minimum": 0},
+        "latency_ms_total": {"type": "number", "minimum": 0},
+        "input_tokens": {"type": ["integer", "null"], "minimum": 0},
+        "output_tokens": {"type": ["integer", "null"], "minimum": 0},
+        "estimated_cost": {"$ref": "#/$defs/estimatedCost"}
+      }
+    },
+    "estimatedCost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["currency", "amount"],
+      "properties": {
+        "currency": {"type": ["string", "null"], "minLength": 2},
+        "amount": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_config",
+        "compiled_inputs",
+        "predictions",
+        "failures",
+        "slices_report",
+        "report"
+      ],
+      "properties": {
+        "run_config": {"type": "string", "minLength": 1},
+        "compiled_inputs": {"type": "string", "minLength": 1},
+        "predictions": {"type": "string", "minLength": 1},
+        "failures": {"type": "string", "minLength": 1},
+        "slices_report": {"type": "string", "minLength": 1},
+        "report": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

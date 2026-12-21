@@ -1,0 +1,29 @@
+schema_version: uteval.model.v1
+model_id: medgemma_27b_it
+display_name: MedGemma-27B-IT
+category: medical
+provider_config: configs/eval/providers/local/local_transformers.yaml
+runtime:
+  name: google/medgemma-27b-it
+  requested_version: 2d3e00ea38b50018bf5dd3aa1009457cd2d5a48f
+  input_transport: multi_image
+  credential_env_var: USVQA_MEDGEMMA_27B_PATH
+  device_placement: auto_cpu_offload
+  max_gpu_memory_gib: 30
+  max_cpu_memory_gib: 256
+  cuda_allocator_expandable_segments: true
+  release_cuda_cache_after_request: true
+  standard_attention_implementation: flex_attention
+  standard_vision_batch_size: 4
+  language_mlp_token_chunk_size: 4096
+  pricing: &local_pricing
+    currency: USD
+    input_per_million_tokens: 0.0
+    cached_input_per_million_tokens: 0.0
+    output_per_million_tokens: 0.0
+    per_request: 0.0
+    source: null
+    recorded_at: "2026-10-30T00:00:00Z"
+capabilities:
+  status: verified
+  eligible_protocols: [P3, P4]

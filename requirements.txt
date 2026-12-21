@@ -1,0 +1,26 @@
+# Core scientific stack
+numpy>=1.26
+pandas>=2.2
+pyyaml>=6.0
+openpyxl>=3.1
+tqdm>=4.66
+
+# Video and image processing
+opencv-python>=4.9
+pillow>=10.0
+imageio>=2.34
+rapidocr-onnxruntime>=1.4.4
+
+# Experiment utilities
+jsonlines>=4.0
+jsonschema>=4.23
+rfc8785>=0.1.4
+scikit-learn>=1.4
+tabulate>=0.9
+tavily-python>=0.7.26
+
+# Testing
+pytest>=8.0
+
+# Optional notebooks
+jupyter>=1.0

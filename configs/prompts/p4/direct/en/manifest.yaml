@@ -1,0 +1,9 @@
+schema_version: prompt_family_manifest.v1
+family: p4_forecast_single_choice_direct
+protocol_version: v1
+protocol: P4
+language: en
+template_path: configs/prompts/p4/direct/en/prompt.txt
+config_path: configs/prompts/p4/direct/en/prompt.yaml
+answer_format: single_choice_id_v1
+status: final

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/test_partition_manifest.schema.json",
+  "title": "UTEval public/holdout test partition manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "release_id", "release_fingerprint", "data_release_digest",
+    "release_status", "split", "language", "method", "membership",
+    "partition_digest", "public_selection_digest", "holdout_selection_digest", "counts"
+  ],
+  "properties": {
+    "schema_version": {"const": "uteval.test_partition.v1"},
+    "release_id": {"type": "string", "minLength": 1},
+    "release_fingerprint": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "data_release_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "release_status": {"const": "final"},
+    "split": {"const": "test"},
+    "language": {"const": "en"},
+    "method": {"type": "object"},
+    "membership": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sample_id", "dataset_id", "role", "protocols"],
+        "properties": {
+          "sample_id": {"type": "string", "minLength": 1},
+          "dataset_id": {"type": "string", "minLength": 1},
+          "role": {"enum": ["public", "holdout"]},
+          "protocols": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"enum": ["P1", "P2", "P3", "P4"]}
+          }
+        }
+      }
+    },
+    "partition_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "public_selection_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "holdout_selection_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "counts": {"type": "object"}
+  }
+}

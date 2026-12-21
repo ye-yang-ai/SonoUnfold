@@ -1,0 +1,2013 @@
+{
+  "dataset": "maternal_fetal_iugc2024",
+  "version": "iugc_qa_templates_v5_p3_standard_plane_onset",
+  "templates": [
+    {
+      "template_id": "p1_s1_context",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "context",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "video_level_classification",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "这段视频最符合哪类超声检查语境？",
+        "en": "Which ultrasound examination context best matches this video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "经会阴产程超声",
+              "en": "Transperineal intrapartum ultrasound"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "常规产前超声",
+              "en": "Routine prenatal ultrasound"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "胎盘位置评估",
+              "en": "Placental-position assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "羊水量评估",
+              "en": "Amniotic-fluid assessment"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "context_from_dataset_classification",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s1_context",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p1.p1_s1_context.v1",
+          "state_key": "context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为经会阴产程超声。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Transperineal intrapartum ultrasound."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为常规产前超声。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Routine prenatal ultrasound."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为胎盘位置评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Placental-position assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为羊水量评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Amniotic-fluid assessment."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s2_standard_plane_exists",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "standard_plane_exists",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_interval",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "视频中是否出现过可用于 HSD/AOP 测量的标准平面？",
+        "en": "Does the video contain a standard plane suitable for HSD/AOP measurement?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "是",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "否",
+              "en": "No"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "any_standard_plane_in_full_video",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s2_standard_plane_exists",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p1.p1_s2_standard_plane_exists.v1",
+          "state_key": "standard_plane_exists",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：完整视频包含适合 HSD/AOP 测量的标准平面。",
+                "en": "The prior stage concluded that the complete video contains a standard plane suitable for HSD/AOP measurement."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：并非完整视频包含适合 HSD/AOP 测量的标准平面。",
+                "en": "The prior stage concluded that it is not the case that the complete video contains a standard plane suitable for HSD/AOP measurement."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "train_p1_s2_uniform_plane_status",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "uniform_plane_status",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_interval",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "non_standard_plane_interval",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据该视频的统一标签，整段视频是否属于标准平面采集？",
+        "en": "According to the uniform video label, is the entire video a standard-plane acquisition?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "是，整段视频均为标准平面",
+              "en": "Yes, the entire video is standard-plane"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "否，整段视频均为非标准平面",
+              "en": "No, the entire video is non-standard-plane"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "uniform_video_plane_label",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 2,
+        "output_key": "train_p1_s2_uniform_plane_status",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p1.train_p1_s2_uniform_plane_status.v1",
+          "state_key": "uniform_plane_status",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为是，整段视频均为标准平面。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: Yes, the entire video is standard-plane."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为否，整段视频均为非标准平面。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: No, the entire video is non-standard-plane."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s3_plane_stage",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S3",
+      "question_type": "temporal_phase",
+      "task_variant": "plane_stage",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_interval",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "标准平面证据主要出现在哪个视频阶段？",
+        "en": "In which part of the video does the standard-plane evidence mainly appear?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "前 1/3",
+              "en": "First third"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "中 1/3",
+              "en": "Middle third"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "后 1/3",
+              "en": "Last third"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "全程未出现",
+              "en": "Not present"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "majority_standard_plane_third",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s3_plane_stage",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p1.p1_s3_plane_stage.v1",
+          "state_key": "plane_stage",
+          "state_label": {
+            "zh": "时序阶段",
+            "en": "Temporal phase"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问事件所处阶段为前 1/3。",
+                "en": "The prior stage characterized the requested event phase across the complete video as follows: First third."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问事件所处阶段为中 1/3。",
+                "en": "The prior stage characterized the requested event phase across the complete video as follows: Middle third."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问事件所处阶段为后 1/3。",
+                "en": "The prior stage characterized the requested event phase across the complete video as follows: Last third."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问事件所处阶段为全程未出现。",
+                "en": "The prior stage characterized the requested event phase across the complete video as follows: Not present."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s4_landmark_overlay",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "landmark_overlay",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "segmentation",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "fetal_head_measurement",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "请参考所提供的标注帧原图。以下哪个叠加图最符合该帧中的 landmark 空间关系？",
+        "en": "Refer to the provided original labeled frame. Which overlay best matches the landmark spatial relationships in that frame?",
+        "legend": {
+          "zh": "颜色说明：黄色点/线表示 ps_points，即耻骨联合（PS）；蓝色点表示 hsd_point，即 HSD 测量点；红色点/线表示 aop_tangency，即 AOP 切点及相关连线。",
+          "en": "Color legend: yellow points/lines indicate ps_points, the pubic symphysis (PS); blue points indicate hsd_point, the HSD measurement point; red points/lines indicate aop_tangency, the AOP tangency point and its related line."
+        }
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "asset_policy": {
+        "asset_type": "landmark_overlay_with_reference_frame",
+        "target_frame_policy": "annotated_measurement_frame",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true
+        }
+      },
+      "gold_policy": {
+        "rule": "select_overlay_matching_annotated_measurement_frame",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p1_s4_landmark_overlay",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p1.p1_s4_landmark_overlay.v1",
+          "state_key": "landmark_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p1_s4_mask_overlay",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "mask_overlay",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "segmentation",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "请参考所提供的标注帧原图。以下哪个 mask 叠加图与该帧中的结构位置一致？",
+        "en": "Refer to the provided original labeled frame. Which mask overlay is aligned with the structures in that frame?",
+        "legend": {
+          "zh": "颜色说明：黄色区域表示耻骨联合（PS），蓝色区域表示胎头。",
+          "en": "Color legend: yellow regions indicate the pubic symphysis (PS), and blue regions indicate the fetal head."
+        }
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "asset_policy": {
+        "asset_type": "mask_overlay_with_reference_frame",
+        "target_frame_policy": "annotated_measurement_frame",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true
+        }
+      },
+      "gold_policy": {
+        "rule": "select_mask_overlay_matching_annotated_frame",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 2,
+        "output_key": "p1_s4_mask_overlay",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p1.p1_s4_mask_overlay.v1",
+          "state_key": "mask_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在完整视频中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization across the complete video, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s1_context",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "context",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "video_level_classification",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "这段视频最符合哪类超声检查语境？",
+        "en": "Which ultrasound examination context best matches this video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "经会阴产程超声",
+              "en": "Transperineal intrapartum ultrasound"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "常规产前超声",
+              "en": "Routine prenatal ultrasound"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "胎盘位置评估",
+              "en": "Placental-position assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "羊水量评估",
+              "en": "Amniotic-fluid assessment"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "context_from_dataset_classification",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s1_context",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p2.p2_s1_context.v1",
+          "state_key": "context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为经会阴产程超声。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Transperineal intrapartum ultrasound."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为常规产前超声。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Routine prenatal ultrasound."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为胎盘位置评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Placental-position assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为羊水量评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Amniotic-fluid assessment."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s2_plane_status",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "current_plane_status",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "non_standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前最新帧是否为标准平面？",
+        "en": "Is the latest frame currently visible a standard plane?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "是",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "否",
+              "en": "No"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "current_frame_membership_in_sp_or_nsp",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s2_plane_status",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p2.p2_s2_plane_status.v1",
+          "state_key": "current_plane_status",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：当前最新可见帧是标准平面。",
+                "en": "The prior stage concluded that the latest currently visible frame is a standard plane."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：并非当前最新可见帧是标准平面。",
+                "en": "The prior stage concluded that it is not the case that the latest currently visible frame is a standard plane."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s3_plane_state",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S3",
+      "question_type": "temporal_state",
+      "task_variant": "historical_plane_state",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "non_standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "视频中的标准平面证据状态是什么？",
+        "en": "What is the standard-plane evidence status in the video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "已出现",
+              "en": "Present"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "尚未出现",
+              "en": "Not yet present"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "any_standard_plane_at_or_before_query",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s3_plane_state",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p2.p2_s3_plane_state.v1",
+          "state_key": "historical_plane_state",
+          "state_label": {
+            "zh": "时序状态",
+            "en": "Temporal state"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序状态为已出现。",
+                "en": "The prior stage characterized the requested temporal state in the scan as follows: Present."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序状态为尚未出现。",
+                "en": "The prior stage characterized the requested temporal state in the scan as follows: Not yet present."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s4_measurement_evidence",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "measurement_overlay",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "segmentation",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "fetal_head_measurement",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "请参考所提供的历史标注帧原图。以下哪个 mask 与 landmark 叠加图正确对应胎头、耻骨联合及测量点？",
+        "en": "Refer to the provided original labeled frame from the visible history. Which mask and landmark overlay correctly matches the fetal head, pubic symphysis, and measurement points?",
+        "legend": {
+          "zh": "颜色说明：黄色区域及点线表示耻骨联合（PS）；蓝色区域及点表示胎头和 HSD 测量点；红色点线表示 AOP 切点及相关连线。",
+          "en": "Color legend: yellow regions and marks indicate the pubic symphysis (PS); blue regions and marks indicate the fetal head and HSD point; red marks indicate the AOP tangency and related line."
+        }
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "asset_policy": {
+        "asset_type": "measurement_overlay_with_reference_frame",
+        "target_frame_policy": "latest_annotated_measurement_frame_at_or_before_query",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true,
+          "skip_when_no_visible_annotated_frame": true
+        }
+      },
+      "gold_policy": {
+        "rule": "select_overlay_matching_latest_visible_annotated_measurement_frame",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s4_measurement_evidence",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p2.p2_s4_measurement_evidence.v1",
+          "state_key": "measurement_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在扫查画面中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization in the scan, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在扫查画面中所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization in the scan, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p2_s5_action",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "historical_measurement_readiness",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "non_standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查或调整探头，寻找标准平面",
+              "en": "Continue scanning or adjust the probe to find a standard plane"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录标准平面，准备测量",
+              "en": "Freeze the current frame and record the standard plane for measurement"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前尝试，重新扫查标准平面",
+              "en": "Stop the current attempt and rescan for the standard plane"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "freeze_if_any_standard_plane_has_appeared_by_query",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false,
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p2_s5_action",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p2.p2_s5_action.v1",
+          "state_key": "historical_measurement_readiness",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为继续扫查或调整探头，寻找标准平面。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Continue scanning or adjust the probe to find a standard plane."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为冻结当前帧并记录标准平面，准备测量。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Freeze the current frame and record the standard plane for measurement."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为停止当前尝试，重新扫查标准平面。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Stop the current attempt and rescan for the standard plane."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s1_context",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "context",
+      "trigger_policy_id": "p3.iugc.standard_plane_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "video_level_classification",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "在当前证据触发协议中，这段视频最符合哪类超声检查语境？",
+        "en": "In the current evidence-triggered protocol, which ultrasound examination context best matches this video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "经会阴产程超声",
+              "en": "Transperineal intrapartum ultrasound"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "常规产前超声",
+              "en": "Routine prenatal ultrasound"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "胎盘位置评估",
+              "en": "Placental-position assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "羊水量评估",
+              "en": "Amniotic-fluid assessment"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "context_from_dataset_classification",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s1_context",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p3.p3_s1_context.v1",
+          "state_key": "context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为经会阴产程超声。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Transperineal intrapartum ultrasound."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为常规产前超声。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Routine prenatal ultrasound."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为胎盘位置评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Placental-position assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为羊水量评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Amniotic-fluid assessment."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s2_plane_status",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "current_plane_status",
+      "trigger_policy_id": "p3.iugc.standard_plane_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "non_standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前触发帧是否达到标准平面要求？",
+        "en": "Has the current trigger frame reached the standard-plane requirement?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "是",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "否",
+              "en": "No"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "current_frame_membership_in_sp_or_nsp",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s2_plane_status",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p3.p3_s2_plane_status.v1",
+          "state_key": "current_plane_status",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：当前触发帧已经达到标准平面要求。",
+                "en": "The prior stage concluded that the current trigger frame has reached the standard-plane requirement."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：并非当前触发帧已经达到标准平面要求。",
+                "en": "The prior stage concluded that it is not the case that the current trigger frame has reached the standard-plane requirement."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s3_plane_transition",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S3",
+      "question_type": "temporal_state",
+      "task_variant": "plane_transition",
+      "trigger_policy_id": "p3.iugc.standard_plane_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "non_standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前帧的标准平面状态最符合哪一项？",
+        "en": "Which option best describes the standard-plane state of the current frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "当前帧首次进入标准平面",
+              "en": "The current frame has just entered a standard plane"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "当前帧与前一帧均为标准平面",
+              "en": "Both the current and previous frames are standard planes"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "当前帧不是标准平面",
+              "en": "The current frame is not a standard plane"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "compare_current_and_previous_plane_frame_labels",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s3_plane_transition",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p3.p3_s3_plane_transition.v1",
+          "state_key": "plane_transition",
+          "state_label": {
+            "zh": "时序状态",
+            "en": "Temporal state"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序状态为当前帧首次进入标准平面。",
+                "en": "The prior stage characterized the requested temporal state at the current event-triggered frame as follows: The current frame has just entered a standard plane."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序状态为当前帧与前一帧均为标准平面。",
+                "en": "The prior stage characterized the requested temporal state at the current event-triggered frame as follows: Both the current and previous frames are standard planes."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序状态为当前帧不是标准平面。",
+                "en": "The prior stage characterized the requested temporal state at the current event-triggered frame as follows: The current frame is not a standard plane."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s4_landmark_overlay",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "landmark_overlay",
+      "trigger_policy_id": "p3.iugc.standard_plane_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "segmentation",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "fetal_head_measurement",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "请参考所提供的当前帧原图。以下哪个叠加图最符合该帧中的 landmark 空间关系？",
+        "en": "Refer to the provided original current frame. Which overlay best matches the landmark spatial relationships in that frame?",
+        "legend": {
+          "zh": "颜色说明：黄色点/线表示 ps_points，即耻骨联合（PS）；蓝色点表示 hsd_point，即 HSD 测量点；红色点/线表示 aop_tangency，即 AOP 切点及相关连线。",
+          "en": "Color legend: yellow points/lines indicate ps_points, the pubic symphysis (PS); blue points indicate hsd_point, the HSD measurement point; red points/lines indicate aop_tangency, the AOP tangency point and its related line."
+        }
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "asset_policy": {
+        "asset_type": "landmark_overlay_with_reference_frame",
+        "target_frame_policy": "query_frame",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true
+        }
+      },
+      "gold_policy": {
+        "rule": "select_overlay_matching_current_measurement_frame",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s4_landmark_overlay",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p3.p3_s4_landmark_overlay.v1",
+          "state_key": "landmark_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s4_mask_overlay",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "mask_overlay",
+      "trigger_policy_id": "p3.iugc.standard_plane_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "segmentation",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "请参考所提供的当前帧原图。以下哪个 mask 叠加图与该帧中的结构位置一致？",
+        "en": "Refer to the provided original current frame. Which mask overlay is aligned with the structures in that frame?",
+        "legend": {
+          "zh": "颜色说明：黄色区域表示耻骨联合（PS），蓝色区域表示胎头。",
+          "en": "Color legend: yellow regions indicate the pubic symphysis (PS), and blue regions indicate the fetal head."
+        }
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "Overlay A",
+              "en": "Overlay A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "Overlay B",
+              "en": "Overlay B"
+            }
+          }
+        ]
+      },
+      "asset_policy": {
+        "asset_type": "mask_overlay_with_reference_frame",
+        "target_frame_policy": "query_frame",
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "parameters": {
+          "include_reference_asset": true
+        }
+      },
+      "gold_policy": {
+        "rule": "select_mask_overlay_matching_current_frame",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "cot": {
+        "stage_item_order": 2,
+        "output_key": "p3_s4_mask_overlay",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p3.p3_s4_mask_overlay.v1",
+          "state_key": "mask_overlay",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "对于在当前事件触发帧所问目标的空间定位，前序阶段选择前序视觉证据中标记为已选中的叠加图候选作为匹配结果。",
+                "en": "For the requested spatial localization at the current event-triggered frame, the prior stage selected the candidate identified as selected in the prior visual evidence as the match."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p3_s5_action",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "action",
+      "trigger_policy_id": "p3.iugc.standard_plane_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "non_standard_plane_frame",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据截至当前时刻的画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images available up to the current time, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查或调整探头，寻找标准平面",
+              "en": "Continue scanning or adjust the probe to find a standard plane"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录标准平面，准备测量",
+              "en": "Freeze the current frame and record the standard plane for measurement"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前尝试，重新扫查标准平面",
+              "en": "Stop the current attempt and rescan for the standard plane"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "prepare_measurement_when_current_frame_is_standard_plane",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p3_s5_action",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p3.p3_s5_action.v1",
+          "state_key": "action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为继续扫查或调整探头，寻找标准平面。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Continue scanning or adjust the probe to find a standard plane."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为冻结当前帧并记录标准平面，准备测量。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Freeze the current frame and record the standard plane for measurement."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为停止当前尝试，重新扫查标准平面。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Stop the current attempt and rescan for the standard plane."
+              }
+            }
+          }
+        }
+      },
+      "generation_constraints": {
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      }
+    },
+    {
+      "template_id": "p3_s5_aop_value",
+      "enabled": false,
+      "protocol": "P3",
+      "skill": "S5",
+      "question_type": "measurement_interval",
+      "task_variant": "numeric_interval",
+      "trigger_policy_id": "p3.iugc.standard_plane_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "fetal_head_measurement",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前关键帧的 AOP 角度落在哪个区间？",
+        "en": "Which interval contains the AOP angle in the current key frame?"
+      },
+      "response": {
+        "type": "numeric_interval",
+        "metric": "aop",
+        "interval_width": 10.0,
+        "unit": {
+          "zh": "度",
+          "en": "degrees"
+        }
+      },
+      "gold_policy": {
+        "rule": "bin_measurement_into_numeric_interval",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "cot": {
+        "stage_item_order": 3,
+        "output_key": "p3_s5_aop_value",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p3.p3_s5_aop_value.v1",
+          "state_key": "numeric_interval",
+          "state_label": {
+            "zh": "测量区间",
+            "en": "Measurement interval"
+          },
+          "choice_statement_template": {
+            "zh": "前序阶段判断：当前关键帧的 AOP 角度位于 {choice_text}。",
+            "en": "The prior stage placed the AOP angle in the current key frame in {choice_text}."
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p4_w1_whether",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W1",
+      "question_type": "future_occurrence",
+      "task_variant": "future_target_occurrence",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_interval",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "根据过去 3 帧扫查画面，接下来 4 帧内是否会出现可测量的产程超声标准平面？",
+        "en": "Based on the past 3 scan frames, will a measurable intrapartum ultrasound standard plane appear within the next 4 frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "会",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "不会",
+              "en": "No"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "future_target_occurs_within_horizon",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 1.0,
+          "positive_option": "A",
+          "negative_option": "B"
+        }
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 1.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p4_w1_whether",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p4.p4_w1_whether.v1",
+          "state_key": "future_target_occurrence",
+          "state_label": {
+            "zh": "未来目标事件",
+            "en": "Future target occurrence"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 4 帧内会出现可测量的产程超声标准平面。",
+                "en": "The prior stage concluded that a measurable intrapartum ultrasound standard plane will appear within the next 4 frames."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 4 帧内不会出现可测量的产程超声标准平面。",
+                "en": "The prior stage concluded that a measurable intrapartum ultrasound standard plane will not appear within the next 4 frames."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p4_w2_when",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W2",
+      "question_type": "time_to_target",
+      "task_variant": "future_target_onset_bin",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_interval",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "可测量标准切面最早位于接下来的哪个帧范围？",
+        "en": "In which upcoming frame range will the first measurable standard plane appear?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "接下来第 1 帧",
+              "en": "Upcoming frame 1"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "接下来第 2 帧",
+              "en": "Upcoming frame 2"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "接下来第 3-4 帧",
+              "en": "Upcoming frames 3-4"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "bin_first_future_target_onset",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 1.0,
+          "bins_seconds": [
+            [
+              0.0,
+              0.3333333333333333
+            ],
+            [
+              0.3333333333333333,
+              0.6666666666666666
+            ],
+            [
+              0.6666666666666666,
+              1.0
+            ]
+          ]
+        },
+        "gated_by": "p4_w1_whether",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 1.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p4_w2_when",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p4.p4_w2_when.v1",
+          "state_key": "future_target_onset_bin",
+          "state_label": {
+            "zh": "预测到达区间",
+            "en": "Predicted arrival range"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：可测量产程超声标准平面的首次出现的时刻位于接下来第 1 帧。",
+                "en": "The prior stage placed the first appearance of a measurable intrapartum ultrasound standard plane in upcoming frame 1."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：可测量产程超声标准平面的首次出现的时刻位于接下来第 2 帧。",
+                "en": "The prior stage placed the first appearance of a measurable intrapartum ultrasound standard plane in upcoming frame 2."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：可测量产程超声标准平面的首次出现的时刻位于接下来第 3-4 帧。",
+                "en": "The prior stage placed the first appearance of a measurable intrapartum ultrasound standard plane in upcoming frames 3-4."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "p4_w3_what",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W3",
+      "question_type": "future_target_selection",
+      "task_variant": "future_target_view_selection",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "standard_plane_interval",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "以下哪张候选图是该序列在接下来 4 帧内首先出现的可测量标准平面？",
+        "en": "Which candidate image is the first measurable standard plane appearing within the next 4 frames of this sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "候选图 A",
+              "en": "Candidate image A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "候选图 B",
+              "en": "Candidate image B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_actual_future_target_frame",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 1.0,
+          "candidate_count": 2
+        },
+        "gated_by": "p4_w2_when",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "asset_policy": {
+        "asset_type": "future_target_frame_candidates",
+        "target_frame_policy": "first_future_standard_plane_interval_onset",
+        "candidate_count": 2,
+        "choice_assignment": "deterministic_seeded_shuffle",
+        "parameters": {
+          "hard_negative_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback",
+          "strip_metadata_overlays": true,
+          "forbid_split_leakage": true
+        }
+      },
+      "scope": {
+        "target_type": "maternal_fetal_standard_plane"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 1.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "p4_w3_what",
+        "propagate_answer": true,
+        "branch_id": "default",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "maternal_fetal_iugc2024.p4.p4_w3_what.v1",
+          "state_key": "future_target_view_selection",
+          "state_label": {
+            "zh": "未来目标图像",
+            "en": "Future target image"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 4 帧内可测量产程超声标准平面的首次出现对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to the first appearance of a measurable intrapartum ultrasound standard plane within the next 4 frames."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 4 帧内可测量产程超声标准平面的首次出现对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to the first appearance of a measurable intrapartum ultrasound standard plane within the next 4 frames."
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "template_schema_version": "qa_template_schema_v2",
+  "template_schema_ref": "configs/benchmark_v1.4/qa_template_schema_v2.json",
+  "trigger_policy_registry_ref": "configs/benchmark_v1.4/trigger_policies_v2.json"
+}

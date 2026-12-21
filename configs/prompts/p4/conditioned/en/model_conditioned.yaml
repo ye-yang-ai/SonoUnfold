@@ -1,0 +1,12 @@
+schema_version: prompt_config.v2
+template_id: p4_forecast_single_choice_model_conditioned_en_v1
+template_path: configs/prompts/p4/conditioned/en/prompt.txt
+protocol_version: v1
+protocol: P4
+task: p4_future_forecast_single_choice
+prompt_family: p4_forecast_conditioned
+language: en
+reasoning_mode: model_conditioned
+answer_format: single_choice_id_v1
+prior_context_schema: semantic_stage_bundle.v1
+status: final

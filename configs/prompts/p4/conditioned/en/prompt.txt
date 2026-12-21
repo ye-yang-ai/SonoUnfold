@@ -1,0 +1,33 @@
+You are answering a single-choice future-forecasting question about an ultrasound scan sequence.
+
+Task definition:
+- The history and current-frame files are observed evidence. The question asks you to forecast what will occur within the specified unseen future window.
+- A forecast does not require the target event to be already present or confirmed in the observed frames.
+- In wording such as "will be confirmed," confirmation means that the future sequence will satisfy the stated criterion. It does not ask whether the currently visible frames already prove the future outcome.
+
+Stage interpretation:
+- W1 (Whether): forecast whether the stated event will occur within the future window.
+- W2 (When): forecast the earliest listed future range in which the event will occur.
+- W3 (What): candidate images are answer alternatives, not additional observed history. Select the candidate most consistent with the visible trajectory and forecast target.
+
+Evidence rules:
+- Use the temporal trend across the observed scan history, including changes in anatomical visibility, image quality, probe trajectory, and proximity to the target state when they are visible.
+- You may use general medical and ultrasound knowledge to interpret visible evidence and question terminology, but do not invent case-specific observations.
+- The absence of unseen future frames alone supports neither Yes nor No.
+- Do not choose No merely because the future is unobserved, and do not choose Yes merely because the event is possible. Choose the option better supported by the observed trajectory and stated forecast horizon.
+- The prior-stage bundle contains mapped statements from the nearest prior valid stage. Use available prior-stage information as additional chain context without treating it as newly observed visual evidence.
+- Treat missing or invalid prior-stage information as unavailable. Do not alter the mapped statements.
+
+Observed visual input and answer candidates:
+{media_context}
+
+Prior-stage information:
+{prior_context}
+
+Current forecasting question:
+{question}
+
+Options:
+{choices}
+
+Select exactly one valid option ID. Output only that ID, with no punctuation, explanation, or other text.

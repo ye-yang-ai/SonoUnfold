@@ -1,0 +1,13 @@
+schema_version: prompt_family_manifest.v1
+family: qa_single_choice_conditioned
+protocol_version: v2
+language: zh
+template_path: configs/prompts/qa/conditioned/zh/prompt.txt
+answer_format: single_choice_id_v1
+prior_context_schema: configs/prompts/contracts/semantic_stage_bundle_v1.schema.json
+context_policy: previous_valid_stage_only
+status: final
+blocked_by: []
+variants:
+  model_conditioned: configs/prompts/qa/conditioned/zh/model_conditioned.yaml
+  gold_conditioned: configs/prompts/qa/conditioned/zh/gold_conditioned.yaml

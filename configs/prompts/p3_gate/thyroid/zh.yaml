@@ -1,0 +1,6 @@
+template_id: p3_gate_thyroid_zh_v2
+template_path: configs/prompts/p3_gate/thyroid/zh.txt
+protocol_version: v2
+language: zh
+answer_format: binary_gate_json_v1
+media_policy: full_prefix

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/p3_gate_item.schema.json",
+  "title": "USVQA P3 Gate Item",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "item_id", "p3_instance_id", "routing", "model_input", "audit"],
+  "properties": {
+    "schema_version": {"const": "p3_gate_item.v1"},
+    "item_id": {"type": "string", "minLength": 1},
+    "p3_instance_id": {"type": "string", "minLength": 1},
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dataset", "split", "video_id", "protocol", "evaluation_type", "event_type", "frame_index", "step_index"],
+      "properties": {
+        "dataset": {"type": "string", "minLength": 1},
+        "split": {"enum": ["train", "val", "test"]},
+        "video_id": {"type": "string", "minLength": 1},
+        "protocol": {"const": "P3"},
+        "evaluation_type": {"enum": ["causal_event_detection", "hindsight_frame_selection"]},
+        "event_type": {"type": "string", "minLength": 1},
+        "frame_index": {"type": "integer", "minimum": 0},
+        "step_index": {"type": "integer", "minimum": 0}
+      }
+    },
+    "model_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "allowed_answers", "media", "visibility"],
+      "properties": {
+        "question": {"type": "string", "minLength": 1},
+        "allowed_answers": {"const": ["No", "Yes"]},
+        "media": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/mediaItem"}
+        },
+        "visibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["end_of_stream", "source_end_known", "observed_until_frame", "time_metadata_visible_to_model"],
+          "properties": {
+            "end_of_stream": {"const": false},
+            "source_end_known": {"const": false},
+            "observed_until_frame": {"type": "integer", "minimum": 0},
+            "time_metadata_visible_to_model": {"const": false}
+          }
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prompt_template_id", "prompt_template_digest", "media_policy", "stream_cache_used", "input_digest", "instance_source_digest"],
+      "properties": {
+        "prompt_template_id": {"type": "string", "minLength": 1},
+        "prompt_template_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "media_policy": {"const": "full_prefix"},
+        "stream_cache_used": {"const": false},
+        "input_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "instance_source_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  },
+  "$defs": {
+    "mediaItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["media_id", "path", "content_digest", "mime_type", "role", "sequence_index", "upload_name", "frame_index", "choice_id", "relative_timestamp_seconds"],
+      "properties": {
+        "media_id": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*\\\\).+$"},
+        "content_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "mime_type": {"enum": ["image/png", "image/jpeg"]},
+        "role": {"enum": ["history", "current"]},
+        "sequence_index": {"type": "integer", "minimum": 0},
+        "upload_name": {"type": "string", "minLength": 1, "pattern": "^[^/\\\\]+$"},
+        "frame_index": {"type": "integer", "minimum": 0},
+        "choice_id": {"type": "null"},
+        "relative_timestamp_seconds": {"type": "null"}
+      }
+    }
+  }
+}

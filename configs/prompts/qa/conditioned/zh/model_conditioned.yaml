@@ -1,0 +1,11 @@
+schema_version: prompt_config.v2
+template_id: qa_single_choice_model_conditioned_zh_v2
+template_path: configs/prompts/qa/conditioned/zh/prompt.txt
+protocol_version: v2
+task: qa_single_choice
+prompt_family: conditioned
+language: zh
+reasoning_mode: model_conditioned
+answer_format: single_choice_id_v1
+prior_context_schema: semantic_stage_bundle.v1
+status: final

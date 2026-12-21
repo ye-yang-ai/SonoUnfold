@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/experiment_manifest.schema.json",
+  "title": "UTEval experiment manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "experiment_id", "created_at", "updated_at", "status",
+    "purpose", "suite_manifest", "release_root", "release_status", "identity",
+    "selection_manifest", "selection_digest", "runs"
+  ],
+  "properties": {
+    "schema_version": {"const": "uteval.experiment.v1"},
+    "experiment_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["prepared", "running", "completed", "failed", "blocked"]},
+    "purpose": {"enum": ["smoke", "pilot", "formal"]},
+    "suite_manifest": {"type": "string", "pattern": "^configs/eval/suites/"},
+    "release_root": {"type": "string", "pattern": "^data/releases/"},
+    "release_status": {"enum": ["release_candidate", "final"]},
+    "identity": {"$ref": "#/$defs/identity"},
+    "selection_manifest": {"type": "string", "minLength": 1},
+    "selection_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["run_id", "path", "model_profile", "protocol", "reasoning_mode", "status"],
+        "properties": {
+          "run_id": {"type": "string", "minLength": 1},
+          "path": {
+            "type": "string",
+            "pattern": "^outputs/(experiments|closedv1\\.5/experiments)/"
+          },
+          "model_profile": {"type": "string", "pattern": "^configs/eval/models/(open_source|closed_source)/"},
+          "protocol": {"enum": ["P1", "P2", "P3", "P4"]},
+          "reasoning_mode": {"enum": ["direct", "model_conditioned", "gold_conditioned"]},
+          "status": {"enum": ["prepared", "running", "completed", "failed", "blocked"]}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "benchmark_version", "git_commit", "data_release_digest", "schema_digest",
+        "prompt_bundle_digest", "selection_digest", "scorer_digest"
+      ],
+      "properties": {
+        "benchmark_version": {"const": "1.5"},
+        "git_commit": {"type": "string", "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"},
+        "data_release_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "schema_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "prompt_bundle_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "selection_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "scorer_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  }
+}

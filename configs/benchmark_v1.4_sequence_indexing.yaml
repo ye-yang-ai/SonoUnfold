@@ -1,0 +1,21 @@
+version: 1
+
+datasets:
+  busv_breastvid:
+    adapter: busv
+    root: "Ultrasound video dataset/BUSV"
+    source_manifest_root: "../../data/sources/busv_breastvid"
+    output_dir: benchmark_v1.4
+    frame_root: rawframes
+    annotation_sources:
+      - path: imagenet_vid_train_15frames.json
+        split: train
+      - path: imagenet_vid_val.json
+        split: val
+
+  thyroid_cine_clip:
+    adapter: thyroid
+    root: "Ultrasound video dataset/Thyroid Ultrasound Cine-clip"
+    output_dir: benchmark_v1.4
+    image_root: exported/images
+    mask_root: exported/masks

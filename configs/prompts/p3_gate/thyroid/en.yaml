@@ -1,0 +1,6 @@
+template_id: p3_gate_thyroid_en_v2
+template_path: configs/prompts/p3_gate/thyroid/en.txt
+protocol_version: v2
+language: en
+answer_format: binary_gate_json_v1
+media_policy: full_prefix

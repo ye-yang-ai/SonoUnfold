@@ -1,0 +1,106 @@
+{
+  "dataset": "thyroid_cine_clip",
+  "version": "thyroid_cine_clip_qa_profiles_v1",
+  "profiles": [
+    {
+      "profile_id": "thyroid_p1_p3_v1",
+      "input_splits": [
+        "unassigned"
+      ],
+      "output_splits": [
+        "train",
+        "test"
+      ],
+      "split_policy": {
+        "method": "frozen_assignment",
+        "assignment_path": "data/annotations/benchmark_v1.4/split_assignments.jsonl",
+        "assignment_sha256": "5211c15ff694db457e10f56f1cb848e83804bf9d06504f973fd3598a85a20b91",
+        "allowed_splits": ["train", "test"],
+        "write_separate_manifest": true,
+        "modify_source_video_manifest": false,
+        "group_leakage_note": "No patient or source-group identifier is available; this is a deterministic sequence-level split."
+      },
+      "enabled_protocols": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "deferred_protocols": {},
+      "p4_track": "P4-Core",
+      "p4_time_basis": "benchmark_clock",
+      "p4_source_time_role": "audit_only",
+      "p4_target_policy": "earliest_sequence_global_maximum_lesion_mask_area_frame_v1",
+      "p4_history_seconds": 3.0,
+      "p4_input_sampling_fps": 4.0,
+      "p4_history_frame_count": 13,
+      "p4_forecast_horizon_seconds": 3.0,
+      "p4_forecast_frame_count": 12,
+      "p4_bins_seconds": [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          2.0
+        ],
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "p4_selection_seed": 20260921,
+      "p4_chain_policy": "complete_positive_only",
+      "p4_w3_distractor_video_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback",
+      "p2_checkpoint_ratios": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "reference_frame_policy": "thyroid_cine_clip_max_mask_area_earliest_v1",
+      "p3_trigger_policy_id": "p3.thyroid.high_mask_area_onset",
+      "automatic_gold_policy": {
+        "p1_high_information_area_ratio": 0.8,
+        "p1_high_coverage_min": 0.5,
+        "p1_high_longest_run_min": 0.25,
+        "p1_partial_coverage_min": 0.2,
+        "p1_partial_longest_run_min": 0.1,
+        "p2_ready_prefix_peak_ratio_min": 0.9,
+        "p2_low_prefix_peak_ratio_max_exclusive": 0.7,
+        "p3_stable_prefix_peak_ratio_min": 0.95,
+        "p3_stable_run_min_frames": 3,
+        "p3_limited_run_frames": 2,
+        "p3_peak_refresh_large_ratio_min": 1.05,
+        "p3_peak_refresh_small_ratio_min": 1.01
+      },
+      "quadrant_policy": {
+        "policy_id": "image_five_region_center_20pct_v1",
+        "center_x_normalized": [
+          0.4,
+          0.6
+        ],
+        "center_y_normalized": [
+          0.4,
+          0.6
+        ],
+        "boundary_behavior": "center_box_is_inclusive_then_use_image_midlines"
+      },
+      "overlay_policy": {
+        "candidate_count": 2,
+        "choice_assignment": "stable_hash_shuffle",
+        "mask_binarization_threshold": 128,
+        "maximum_wrong_mask_iou": 0.85,
+        "require_reference_asset": true,
+        "use_original_frame_dimensions": true,
+        "p3_model_triggered_asset_strategy": "deterministic_on_demand_cache"
+      },
+      "review_policy": {
+        "per_item_review_required": false,
+        "rule_review_required": true,
+        "visual_asset_spot_check_recommended": true,
+        "publication_requires_zero_validation_errors": true
+      }
+    }
+  ]
+}

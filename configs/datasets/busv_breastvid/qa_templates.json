@@ -1,0 +1,4112 @@
+{
+  "dataset": "busv_breastvid",
+  "version": "busv_qa_templates_v4_deterministic_gold_policy",
+  "status": "approved_for_deterministic_rule_gold",
+  "task_axis": "breast_lesion_roi_tracking_and_public_label_classification",
+  "trigger_rules_ref": "configs/datasets/busv_breastvid/trigger_evidence_rules.json",
+  "language_policy": {
+    "review_language": "zh",
+    "template_languages": [
+      "zh",
+      "en"
+    ],
+    "english_translation_status": "complete_pending_bilingual_review",
+    "note": "The Chinese deterministic rule-gold release does not require per-item review. English publication still requires text-only bilingual review and does not change the registered gold rules."
+  },
+  "benchmark_axes": {
+    "protocol_axis": [
+      "P1",
+      "P2",
+      "P3",
+      "P4"
+    ],
+    "skill_axis": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "reasoning_modes": [
+      "direct",
+      "model_conditioned",
+      "gold_conditioned"
+    ],
+    "chain_order": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ]
+  },
+  "coverage_policy": {
+    "minimum_template_coverage": "one_base_template_for_each_protocol_skill_pair_per_instance_scope",
+    "minimum_qa_coverage": "one_generated_qa_for_each_pair_when_scope_and_required_evidence_are_available",
+    "allow_multiple_templates_per_pair": true,
+    "allow_multiple_qa_per_template": true,
+    "expansion_axes": [
+      "checkpoint",
+      "trigger_event",
+      "target_anchor",
+      "evidence_granularity",
+      "response_variant"
+    ],
+    "note": "The 36 records below are base templates. Single-instance and multi-instance QA are separate task families."
+  },
+  "instance_scopes": {
+    "single_instance": {
+      "eligibility": "exactly_one_distinct_instance_id_in_the_whole_video",
+      "sampling_unit": "whole_video",
+      "target_identity": "implicit_single_target",
+      "short_tracks": "exclude_from_temporal_trend_and_stability_questions"
+    },
+    "multi_instance": {
+      "eligibility": "at_least_two_distinct_instance_ids_co_visible_in_the_same_frame",
+      "target_identity": "spatial_or_temporal_anchor_only",
+      "instance_id_visibility": "gold_only",
+      "co_visibility_gate": "at_least_two_instances_in_one_frame; temporal questions require three consecutive co_visible_frames",
+      "target_selection": [
+        "left_right_anchor",
+        "upper_lower_anchor",
+        "first_appearing_target",
+        "candidate_overlay_selection"
+      ],
+      "skip_when": [
+        "target_identity_is_ambiguous",
+        "targets_cross_or_overlap_without_stable_anchor"
+      ]
+    }
+  },
+  "trigger_evidence_frame_policy": {
+    "single_instance": {
+      "policy_id": "p3.busv.single_high_bbox_area_onset",
+      "frame_rule": "argmax lesion_roi.annotation.area over all valid ROI frames in the video",
+      "tie_breaker": "smallest frame_index, then smallest source_annotation_id",
+      "materialized_evidence_ref": "data/annotations/benchmark_v1.4/_build_artifacts/busv_breastvid/trigger_events.jsonl",
+      "materialization_script": "scripts/datasets/busv_breastvid/build_trigger_events.py",
+      "roles": [
+        "standard_plane",
+        "representative_frame",
+        "trigger_evidence_frame"
+      ],
+      "causal_mode": "offline_gold_selected_after_full_video_review",
+      "model_triggered_supported": false
+    },
+    "multi_instance": {
+      "policy_id": "p3.busv.multi_first_confirmed_window",
+      "event_start_frame": "earliest t for which visible_instance_count(t:t+2) is always at least 2",
+      "trigger_evidence_frame": "t+2",
+      "confirmation_window_frames": 3,
+      "role": "first_stably_co_visible_multi_instance_frame"
+    },
+    "terminology_constraint": "BUSV standard_plane is an operational dataset label, not a clinically validated standard plane or an independent image-clarity annotation."
+  },
+  "temporal_gold_policies": {
+    "single_bbox_area_trend_v1": {
+      "input_series": "A[i] is the positive lesion_roi.annotation.area at the i-th canonical frame in the evaluated scope, ordered by frame_index; every frame must resolve to exactly one valid ROI for the single instance",
+      "series_completeness_rule": "an incomplete canonical manifest, a missing valid ROI, or unresolved duplicate ROIs at any frame makes P1 ineligible and maps P2 to its no-clear-trend-or-insufficient option",
+      "minimum_valid_frames": 5,
+      "phase_definition": "with zero-based half-open slices, k=max(1,floor(N*0.20)) and s=floor((N-k)/2); early=A[0:k], middle=A[s:s+k], late=A[N-k:N]",
+      "phase_statistic": "median bbox area in each phase, denoted E, M, and L",
+      "median_definition": "after ascending sort, use the central value for odd length and the arithmetic mean of the two central values for even length",
+      "stable_rule": "(max(E,M,L)-min(E,M,L))/median(E,M,L) <= 0.10",
+      "increase_rule": "L/E >= 1.15 and M >= 0.95*E and L >= 0.95*M",
+      "decrease_rule": "E/L >= 1.15 and M <= 1.05*E and L <= 1.05*M",
+      "classification_precedence": [
+        "stable",
+        "increase",
+        "decrease",
+        "non_monotonic_or_no_dominant_trend"
+      ],
+      "minimum_frame_handling": "P1 skips when N<5; P2 maps N<5 to its no-clear-trend-or-insufficient option",
+      "p1_scope": "complete video",
+      "p2_scope": "only valid frames with frame_index <= query_frame",
+      "current_release_p1_audit": {
+        "eligible_single_instance_videos": 173,
+        "increase_A": 23,
+        "decrease_B": 32,
+        "stable_C": 14,
+        "non_monotonic_or_no_dominant_trend_D": 104
+      }
+    },
+    "visible_instance_count_v1": {
+      "per_frame_definition": "C(f)=number of distinct gold-only instance_id values with a positive-area valid lesion_roi at canonical frame f; repeated annotations for the same instance_id count once",
+      "zero_and_completeness_rule": "C(f)=0 is valid only when frame f exists in the canonical manifest and the evidence build is certified complete; otherwise the count is unknown rather than zero",
+      "p1_classification_precedence": [
+        "insufficient",
+        "unchanged",
+        "increase_then_stable",
+        "other_change"
+      ],
+      "p1_unchanged_rule": "option A iff C(f) is identical for every canonical frame",
+      "p1_increase_then_stable_rule": "option B iff the earliest three-frame window [t,t+2] has C>=2 in all three frames, t>0, and C(t-1)<2",
+      "p1_other_change_rule": "option C iff the count series is complete, is not unchanged, and does not meet option B",
+      "p1_insufficient_rule": "option D iff the canonical frame manifest or ROI evidence needed to construct the full count series is incomplete",
+      "p2_query_rule": "q*=largest frame_index <= query_frame with at least one valid ROI; answer 1, 2, or 3 from C(q*); answer cannot determine when q* does not exist, C(q*)>3, or evidence is incomplete",
+      "p2_stable_window_rule": "option A for multi_p2_s2_presence iff there exists a complete three-frame window [u,u+2] within [0,query_frame] with C(u),C(u+1),C(u+2)>=2; option B iff the observed prefix is complete and no such window exists; option C iff the manifest or ROI evidence needed to decide the prefix is incomplete",
+      "p3_first_stable_window_rule": "t is the smallest frame with C(t),C(t+1),C(t+2)>=2; event_start_frame=t and trigger_evidence_frame=t+2",
+      "current_release_p2_stable_window_audit": {
+        "evaluated_checkpoints": 27,
+        "formed_A": 20,
+        "not_yet_formed_B": 7,
+        "insufficient_C": 0
+      },
+      "current_release_p1_audit": {
+        "eligible_multi_instance_videos": 9,
+        "unchanged_A": 0,
+        "increase_then_stable_B": 7,
+        "other_change_C": 2,
+        "insufficient_A": 0
+      }
+    },
+    "single_peak_relative_bbox_area_change_v1": {
+      "input_pair": "the representative peak-bbox-area trigger frame t and canonical frame t-1",
+      "eligibility_rule": "generate only when t>0 and frame t-1 resolves to exactly one positive-area valid ROI for the same single instance; skip when t=0",
+      "current_area": "A_t=single_instance_high_bbox_area_interval.annotation.bbox_area",
+      "previous_area": "A_prev=lesion_roi.annotation.area at frame t-1",
+      "comparison_rule": "option A iff 10*(A_t-A_prev) >= A_prev; option B otherwise",
+      "option_A_increase_ge_10pct": "bbox area increase is at least 10 percent",
+      "option_B_increase_lt_10pct": "bbox area increase is less than 10 percent",
+      "option_C_insufficient": "previous-frame ROI evidence is missing, duplicated, or invalid",
+      "semantic_constraint": "annotated bbox area change only; do not interpret it as pathology or independently verified lesion-boundary change",
+      "current_release_audit": {
+        "materialized_peak_events": 173,
+        "eligible_pairs": 171,
+        "skipped_t0": 2,
+        "option_A": 87,
+        "option_B": 84,
+        "option_C": 0
+      }
+    }
+  },
+  "spatial_gold_policies": {
+    "bbox_center_quadrant_v1": {
+      "input": "one positive-area bbox [x,y,w,h] at the designated frame in an image of width W and height H",
+      "horizontal_rule": "left iff 2*x+w < W; right iff 2*x+w >= W",
+      "vertical_rule": "upper iff 2*y+h < H; lower iff 2*y+h >= H",
+      "boundary_rule": "a bbox center exactly on the vertical image midline is right; a bbox center exactly on the horizontal image midline is lower",
+      "option_mapping": {
+        "upper_left": "A",
+        "upper_right": "B",
+        "lower_left": "C",
+        "lower_right": "D"
+      },
+      "ineligible_rule": "skip the QA when the designated frame is missing, image dimensions are invalid, or the target does not resolve to exactly one positive-area valid bbox"
+    },
+    "stable_unique_rightmost_anchor_v1": {
+      "window": "the three canonical frames [q-2,q-1,q] ending at the designated query frame q",
+      "eligibility": "q>=2; all three frames and their ROI evidence are complete; each frame has at least two distinct positive-area valid instances",
+      "identity_rule": "the same gold-only instance_id must be the unique rightmost instance in all three frames; instance_id is used only by the evaluator and is never exposed to the model",
+      "rightmost_rule": "at every window frame the target bbox center_x is strictly greater than every other visible instance center_x",
+      "separation_rule": "at every window frame the target bbox x_min is greater than or equal to every other visible instance bbox x_max, so the horizontal intervals do not overlap",
+      "selected_frame": "q",
+      "model_visible_anchor": "the right-hand target",
+      "location_rule_ref": "spatial_gold_policies.bbox_center_quadrant_v1",
+      "ineligible_rule": "skip the spatial QA when any required frame/evidence is incomplete, the rightmost target is tied, the rightmost identity changes, or target intervals overlap or cross",
+      "current_release_audit": {
+        "multi_instance_videos": 9,
+        "p1_or_p3_confirmation_windows_eligible": 2,
+        "p1_or_p3_confirmation_windows_ineligible": 7,
+        "p2_checkpoints_evaluated": 27,
+        "p2_checkpoints_eligible": 1,
+        "p2_checkpoints_ineligible": 26
+      }
+    }
+  },
+  "action_gold_policies": {
+    "single_prefix_geometry_action_v1": {
+      "scope": "single-instance P2 prefix [0,q]",
+      "classification_ref": "temporal_gold_policies.single_bbox_area_trend_v1",
+      "precedence": [
+        "insufficient_A",
+        "stable_B",
+        "continue_A"
+      ],
+      "insufficient_A": "option A iff the prefix manifest/ROI evidence is incomplete, q does not resolve to exactly one valid ROI, or fewer than five valid prefix frames are available",
+      "stable_B": "option B iff the complete eligible prefix is classified stable (option C) by single_bbox_area_trend_v1",
+      "continue_A": "option A for every other complete eligible prefix, including increasing, decreasing, and non-monotonic geometry",
+      "prohibited_C": "option C is never gold because bbox geometry does not support a pathology diagnosis",
+      "current_release_audit": {
+        "evaluated_checkpoints": 519,
+        "continue_A": 486,
+        "freeze_B": 33,
+        "pathology_C": 0,
+        "insufficient_A": 0
+      }
+    },
+    "multi_prefix_geometry_action_v1": {
+      "scope": "multi-instance P2 prefix [0,q]",
+      "anchor_ref": "spatial_gold_policies.stable_unique_rightmost_anchor_v1",
+      "precedence": [
+        "insufficient_A",
+        "recordable_B",
+        "continue_A"
+      ],
+      "insufficient_A": "option A iff the canonical prefix or ROI evidence needed for the decision is incomplete",
+      "recordable_B": "option B iff q ends a complete three-frame window with at least two instances in every frame and stable_unique_rightmost_anchor_v1 is eligible at q",
+      "continue_A": "option A for every other complete prefix, including no stable current window or an ambiguous/crossing/overlapping spatial anchor",
+      "prohibited_C": "option C is never gold because bbox geometry does not support a pathology diagnosis",
+      "current_release_audit": {
+        "evaluated_checkpoints": 27,
+        "continue_A": 26,
+        "freeze_B": 1,
+        "pathology_C": 0,
+        "insufficient_A": 0
+      }
+    },
+    "multi_trigger_action_v1": {
+      "scope": "multi-instance P3 at confirmation frame c=t+2",
+      "trigger_ref": "temporal_gold_policies.visible_instance_count_v1.p3_first_stable_window_rule",
+      "anchor_ref": "spatial_gold_policies.stable_unique_rightmost_anchor_v1",
+      "precedence": [
+        "insufficient_A",
+        "recordable_B",
+        "continue_A"
+      ],
+      "insufficient_A": "option A iff the registered first-confirmed-window event or its required ROI evidence is incomplete or inconsistent",
+      "recordable_B": "option B iff the registered first-confirmed window is valid and stable_unique_rightmost_anchor_v1 is eligible at c",
+      "continue_A": "option A iff the registered first-confirmed window is valid but its spatial relation is not yet reliably recordable",
+      "prohibited_C": "option C is never gold because the trigger event does not support a pathology diagnosis",
+      "current_release_audit": {
+        "eligible_trigger_events": 9,
+        "continue_A": 7,
+        "freeze_B": 2,
+        "pathology_C": 0,
+        "insufficient_A": 0
+      }
+    }
+  },
+  "conclusion_gold_policies": {
+    "multi_full_sequence_supported_conclusion_v1": {
+      "scope": "complete multi-instance video",
+      "representative_frame": "confirmation frame c=t+2 of the earliest complete three-frame co-visible window",
+      "anchor_ref": "spatial_gold_policies.stable_unique_rightmost_anchor_v1",
+      "option_A": "choose A iff the complete sequence contains the registered three-frame co-visible window and stable_unique_rightmost_anchor_v1 is eligible at c",
+      "option_D": "choose D when the required full-sequence evidence is incomplete or the multi-target spatial relation is ambiguous, crossing, or overlapping at the registered window",
+      "prohibited_options": {
+        "B": "the current multi-instance task family does not relabel an ambiguous multi-target sequence as a reliable single-target sequence",
+        "C": "bbox geometry and public tracking labels do not support a pathology diagnosis"
+      },
+      "current_release_audit": {
+        "eligible_multi_instance_videos": 9,
+        "recordable_A": 2,
+        "single_target_only_B": 0,
+        "pathology_C": 0,
+        "insufficient_or_ambiguous_D": 7
+      }
+    }
+  },
+  "deferred_protocols": {
+    "P4": {
+      "status": "single_instance_track_enabled_with_benchmark_clock",
+      "reasons": [
+        "multi-instance P4 remains excluded because a unique lesion target is not defined"
+      ],
+      "release_rule": "only the single-instance maximum-bbox-area P4 templates are enabled; source time is audit-only"
+    }
+  },
+  "model_input_contract": {
+    "allowed": [
+      "data/raw/busv_breastvid/frames/<video_id>/*.png",
+      "question_text",
+      "choice_text",
+      "choice_assets/<A-B> when a visual candidate question is used"
+    ],
+    "forbidden": [
+      "bbox_coordinates_or_values",
+      "ground_truth_bbox_overlay_only",
+      "segmentation_mask_coordinates_or_values",
+      "ground_truth_mask_overlay_only",
+      "evidence_records",
+      "instance_id",
+      "source_json",
+      "correct_choice_marker",
+      "answer_key"
+    ],
+    "choice_asset_policy": {
+      "allowed": true,
+      "all_candidates_shown_with_equal_treatment": true,
+      "correct_choice_hidden_from_model": true,
+      "asset_paths_must_not_encode_correctness": true
+    }
+  },
+  "templates": [
+    {
+      "template_id": "single_p1_s1_context",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "scan_context",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "这段单目标序列最符合哪类超声任务语境？",
+        "en": "Which ultrasound task context best matches this single-target sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "乳腺病灶单目标 ROI 评估",
+              "en": "Single-target breast lesion ROI assessment"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "肺部 POCUS",
+              "en": "Lung POCUS"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "甲状腺病灶评估",
+              "en": "Thyroid lesion assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "区域麻醉针路引导",
+              "en": "Regional anesthesia needle-path guidance"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "dataset_identity_and_instance_scope_context",
+        "answer_source": "dataset_policy_and_required_evidence",
+        "parameters": {
+          "dataset": "busv_breastvid",
+          "required_instance_scope": "single_instance",
+          "correct_option": "A"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "video"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_dataset_identity_and_trajectory_scope",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p1_s1_context",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p1.single_p1_s1_context.v1",
+          "state_key": "scan_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为乳腺病灶单目标 ROI 评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Single-target breast lesion ROI assessment."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为肺部 POCUS。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Lung POCUS."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为甲状腺病灶评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Thyroid lesion assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为区域麻醉针路引导。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Regional anesthesia needle-path guidance."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p1_s1_context",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "multi_target_scan_context",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "这段多目标序列最符合哪类超声任务语境？",
+        "en": "Which ultrasound task context best matches this multi-target sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "乳腺病灶多目标 ROI 评估",
+              "en": "Multi-target breast lesion ROI assessment"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "肺部 POCUS",
+              "en": "Lung POCUS"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "甲状腺病灶评估",
+              "en": "Thyroid lesion assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "区域麻醉针路引导",
+              "en": "Regional anesthesia needle-path guidance"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "dataset_identity_and_instance_scope_context",
+        "answer_source": "dataset_policy_and_required_evidence",
+        "parameters": {
+          "dataset": "busv_breastvid",
+          "required_instance_scope": "multi_instance",
+          "correct_option": "A"
+        }
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "video"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_dataset_identity_and_co_visibility_scope",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p1_s1_context",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p1.multi_p1_s1_context.v1",
+          "state_key": "multi_target_scan_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为乳腺病灶多目标 ROI 评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Multi-target breast lesion ROI assessment."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为肺部 POCUS。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Lung POCUS."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为甲状腺病灶评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Thyroid lesion assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中超声检查或任务场景为区域麻醉针路引导。",
+                "en": "The prior stage characterized the ultrasound examination or task context across the complete video as follows: Regional anesthesia needle-path guidance."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p1_s2_adequacy",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "full_sequence_single_target_adequacy",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "完整序列中，单个目标是否始终具备连续的 ROI 证据？",
+        "en": "Is continuous ROI evidence consistently available for the single target throughout the full sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "是",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "否",
+              "en": "No"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "证据不足",
+              "en": "Insufficient evidence"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "single_track_continuity",
+        "answer_source": "required_evidence",
+        "parameters": {
+          "yes": "exactly one valid ROI for the single instance at every canonical frame from 0 through num_frames-1",
+          "no": "the canonical manifest is complete and at least one frame lacks a valid ROI or contains an unresolved duplicate ROI for the target instance",
+          "insufficient": "the canonical frame manifest or required ROI evidence is incomplete"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "video"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_complete_single_instance_trajectory",
+        "current_release_audit": {
+          "eligible_single_instance_videos": 173,
+          "full_sequence_continuous_roi_yes": 173,
+          "full_sequence_continuous_roi_no": 0,
+          "insufficient": 0
+        },
+        "label_distribution_warning": "enabled by benchmark design decision although the current release has zero label variance; all 173 eligible samples map to Yes",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p1_s2_adequacy",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p1.single_p1_s2_adequacy.v1",
+          "state_key": "full_sequence_single_target_adequacy",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：完整序列始终为单个目标提供连续且一致的 ROI 证据。",
+                "en": "The prior stage concluded that continuous ROI evidence is consistently available for the single target throughout the full sequence."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：并非完整序列始终为单个目标提供连续且一致的 ROI 证据。",
+                "en": "The prior stage concluded that it is not the case that continuous ROI evidence is consistently available for the single target throughout the full sequence."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为证据不足。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: Insufficient evidence."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p1_s2_adequacy",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "full_sequence_multi_target_adequacy",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "完整序列中是否形成了可以同时观察的多目标证据窗口？",
+        "en": "Does the full sequence contain a multi-target evidence window in which multiple targets can be observed simultaneously?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "形成",
+              "en": "Formed"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "未形成",
+              "en": "Not formed"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "证据不足",
+              "en": "Insufficient evidence"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "co_visible_multi_instance_window",
+        "answer_source": "required_evidence",
+        "parameters": {
+          "minimum_distinct_instances": 2,
+          "minimum_consecutive_frames": 3,
+          "count_definition_ref": "temporal_gold_policies.visible_instance_count_v1"
+        }
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "video"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_lesion_roi_trajectory",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p1_s2_adequacy",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p1.multi_p1_s2_adequacy.v1",
+          "state_key": "full_sequence_multi_target_adequacy",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为形成。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: Formed."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为未形成。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: Not formed."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问视觉证据的充分性为证据不足。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence across the complete video as follows: Insufficient evidence."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p1_s3_area_trend",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "single_target_area_trend",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据完整序列中均匀采样的画面，单个目标区域的可见范围整体更接近哪种变化？",
+        "en": "Across the uniformly sampled frames from the full sequence, which overall trend best describes the visible extent of the single target region?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "整体增大",
+              "en": "Overall increase"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "整体减小",
+              "en": "Overall decrease"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "基本稳定",
+              "en": "Approximately stable"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "无明确单调趋势或存在明显波动",
+              "en": "No clear monotonic trend or substantial fluctuation"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "robust_single_track_area_trend",
+        "answer_source": "required_evidence",
+        "parameters_ref": "temporal_gold_policies.single_bbox_area_trend_v1"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "video_or_instance"
+      },
+      "generation_constraints": {
+        "semantic_constraint": "visible_extent_trend_not_pathology_change; option D includes every eligible series without a dominant monotonic or stable trend",
+        "implementation_status": "ready_from_trajectory_evidence",
+        "minimum_track_frames": 5,
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p1_s3_area_trend",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p1.single_p1_s3_area_trend.v1",
+          "state_key": "single_target_area_trend",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为整体增大。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: Overall increase."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为整体减小。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: Overall decrease."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为基本稳定。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: Approximately stable."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为无明确单调趋势或存在明显波动。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: No clear monotonic trend or substantial fluctuation."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p1_s3_count_pattern",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "full_sequence_instance_count_pattern",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "完整序列中，多目标数量呈现哪种时序模式？",
+        "en": "Which temporal pattern best describes the number of targets throughout the full sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "始终相同",
+              "en": "Unchanged throughout"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "先增加并形成稳定多目标窗口",
+              "en": "Increase and form a stable multi-target window"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "发生增加或减少",
+              "en": "An increase or decrease occurs"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "证据不足",
+              "en": "Insufficient evidence"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "full_sequence_visible_instance_count_pattern",
+        "answer_source": "required_evidence",
+        "parameters_ref": "temporal_gold_policies.visible_instance_count_v1"
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "video"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_lesion_roi",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p1_s3_count_pattern",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p1.multi_p1_s3_count_pattern.v1",
+          "state_key": "full_sequence_instance_count_pattern",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为始终相同。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: Unchanged throughout."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为先增加并形成稳定多目标窗口。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: Increase and form a stable multi-target window."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为发生增加或减少。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: An increase or decrease occurs."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的时序变化为证据不足。",
+                "en": "The prior stage characterized the requested temporal change across the complete video as follows: Insufficient evidence."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p1_s4_location",
+      "enabled": true,
+      "protocol": "P1",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "single_target_spatial_grounding",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "代表帧中，单个目标区域位于哪个图像区域？",
+        "en": "Which image region contains the single target region in the representative frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "左上",
+              "en": "Upper left"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "右上",
+              "en": "Upper right"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "左下",
+              "en": "Lower left"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "右下",
+              "en": "Lower right"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "bbox_center_quadrant",
+        "answer_source": "required_evidence",
+        "parameters_ref": "spatial_gold_policies.bbox_center_quadrant_v1"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "video_or_instance"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_lesion_roi",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p1_s4_location",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p1.single_p1_s4_location.v1",
+          "state_key": "single_target_spatial_grounding",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为左上。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Upper left."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为右上。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Upper right."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为左下。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Lower left."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为右下。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Lower right."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p1_s4_relation",
+      "enabled": false,
+      "protocol": "P1",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "multi_target_spatial_relation",
+      "trigger_policy_id": "p1.video_end",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "代表帧中，目标实例与其他实例的空间关系更接近哪种？",
+        "en": "Which spatial relationship best describes the target instance relative to the other instances in the representative frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "左侧与右侧分离",
+              "en": "Separated left and right"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "上方与下方分离",
+              "en": "Separated vertically"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "实例发生重叠，无法可靠区分",
+              "en": "Instances overlap and cannot be reliably distinguished"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "证据不足",
+              "en": "Insufficient evidence"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "multi_instance_spatial_relation",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "video_or_instance"
+      },
+      "asset_policy": {
+        "asset_type": "frame_asset",
+        "parameters": {
+          "target_selection_policy": "spatial_anchor_or_candidate_overlay"
+        }
+      },
+      "generation_constraints": {
+        "implementation_status": "deferred_ambiguous_target_anchor",
+        "deferred_reason": "the question does not identify one deterministic target when more than two instances are visible, and the horizontal-versus-vertical relation classifier is not yet registered",
+        "end_of_stream": true,
+        "source_end_known": true
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p1_s4_relation",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p1.multi_p1_s4_relation.v1",
+          "state_key": "multi_target_spatial_relation",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为左侧与右侧分离。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Separated left and right."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为上方与下方分离。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Separated vertically."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为实例发生重叠，无法可靠区分。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Instances overlap and cannot be reliably distinguished."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在完整视频中所问目标的空间定位为证据不足。",
+                "en": "The prior stage characterized the requested spatial localization across the complete video as follows: Insufficient evidence."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p2_s1_context",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "prefix_scan_context",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "这段单目标视频最符合哪类超声任务语境？",
+        "en": "Which ultrasound task context best matches this single-target video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "乳腺病灶单目标 ROI 评估",
+              "en": "Single-target breast lesion ROI assessment"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "肺部 POCUS",
+              "en": "Lung POCUS"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "甲状腺病灶评估",
+              "en": "Thyroid lesion assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "区域麻醉针路引导",
+              "en": "Regional anesthesia needle-path guidance"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "dataset_identity_and_instance_scope_context",
+        "answer_source": "dataset_policy_and_required_evidence",
+        "parameters": {
+          "dataset": "busv_breastvid",
+          "required_instance_scope": "single_instance",
+          "correct_option": "A"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "prefix"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_dataset_identity_and_visible_prefix_scope",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p2_s1_context",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.single_p2_s1_context.v1",
+          "state_key": "prefix_scan_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为乳腺病灶单目标 ROI 评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Single-target breast lesion ROI assessment."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为肺部 POCUS。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Lung POCUS."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为甲状腺病灶评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Thyroid lesion assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为区域麻醉针路引导。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Regional anesthesia needle-path guidance."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p2_s1_context",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "prefix_multi_target_context",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "这段多目标视频最符合哪类超声任务语境？",
+        "en": "Which ultrasound task context best matches this multi-target video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "乳腺病灶多目标 ROI 评估",
+              "en": "Multi-target breast lesion ROI assessment"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "肺部 POCUS",
+              "en": "Lung POCUS"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "甲状腺病灶评估",
+              "en": "Thyroid lesion assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "区域麻醉针路引导",
+              "en": "Regional anesthesia needle-path guidance"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "dataset_identity_and_instance_scope_context",
+        "answer_source": "dataset_policy_and_required_evidence",
+        "parameters": {
+          "dataset": "busv_breastvid",
+          "required_instance_scope": "multi_instance",
+          "correct_option": "A"
+        }
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "prefix"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_dataset_identity_and_visible_prefix_scope",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p2_s1_context",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.multi_p2_s1_context.v1",
+          "state_key": "prefix_multi_target_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为乳腺病灶多目标 ROI 评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Multi-target breast lesion ROI assessment."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为肺部 POCUS。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Lung POCUS."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为甲状腺病灶评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Thyroid lesion assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中超声检查或任务场景为区域麻醉针路引导。",
+                "en": "The prior stage characterized the ultrasound examination or task context in the scan as follows: Regional anesthesia needle-path guidance."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p2_s2_presence",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "prefix_single_target_presence",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "视频中是否出现过单个目标区域？",
+        "en": "Has a single target region appeared in the video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "已出现",
+              "en": "Present"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "尚未出现",
+              "en": "Not yet present"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "single_target_present_by_query",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "prefix"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_lesion_roi",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p2_s2_presence",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.single_p2_s2_presence.v1",
+          "state_key": "prefix_single_target_presence",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问视觉证据的充分性为已出现。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence in the scan as follows: Present."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问视觉证据的充分性为尚未出现。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence in the scan as follows: Not yet present."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p2_s2_presence",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "prefix_multi_target_presence",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "视频中是否存在至少两个目标连续稳定共现的画面？",
+        "en": "Does the video contain consecutive frames in which at least two targets are stably co-visible?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "已形成",
+              "en": "Formed"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "尚未形成",
+              "en": "Not yet formed"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "证据不足",
+              "en": "Insufficient evidence"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "prefix_three_frame_multi_instance_window",
+        "answer_source": "required_evidence",
+        "parameters_ref": "temporal_gold_policies.visible_instance_count_v1",
+        "parameters": {
+          "minimum_distinct_instances": 2,
+          "minimum_consecutive_frames": 3,
+          "count_definition_ref": "temporal_gold_policies.visible_instance_count_v1"
+        }
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "prefix"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_lesion_roi",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p2_s2_presence",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.multi_p2_s2_presence.v1",
+          "state_key": "prefix_multi_target_presence",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问视觉证据的充分性为已形成。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence in the scan as follows: Formed."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问视觉证据的充分性为尚未形成。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence in the scan as follows: Not yet formed."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问视觉证据的充分性为证据不足。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence in the scan as follows: Insufficient evidence."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p2_s3_prefix_trend",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "prefix_single_target_geometry_state",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "视频中单个目标区域的观测 bbox 面积趋势更接近哪种？",
+        "en": "Which trend best describes the observed bbox area of the single target region in the video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "持续增大",
+              "en": "Continuously increasing"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "持续减小",
+              "en": "Continuously decreasing"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "相对稳定",
+              "en": "Relatively stable"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "无明确单调趋势或证据不足",
+              "en": "No clear monotonic trend or insufficient evidence"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "causal_single_target_geometry_state",
+        "answer_source": "required_evidence",
+        "parameters_ref": "temporal_gold_policies.single_bbox_area_trend_v1"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "prefix_or_instance"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_registered_single_bbox_area_trend_policy",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p2_s3_prefix_trend",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.single_p2_s3_prefix_trend.v1",
+          "state_key": "prefix_single_target_geometry_state",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为持续增大。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Continuously increasing."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为持续减小。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Continuously decreasing."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为相对稳定。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Relatively stable."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为无明确单调趋势或证据不足。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: No clear monotonic trend or insufficient evidence."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p2_s3_count",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "prefix_visible_instance_count",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "视频最后一帧中有几个独立目标区域？",
+        "en": "How many distinct target regions are present in the last frame of the video?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "1 个",
+              "en": "1 target"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "2 个",
+              "en": "2 targets"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "3 个",
+              "en": "3 targets"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "无法判断",
+              "en": "Cannot determine"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "visible_instance_count_at_query",
+        "answer_source": "required_evidence",
+        "parameters_ref": "temporal_gold_policies.visible_instance_count_v1"
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "prefix"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_lesion_roi",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p2_s3_count",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.multi_p2_s3_count.v1",
+          "state_key": "prefix_visible_instance_count",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为1 个。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: 1 target."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为2 个。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: 2 targets."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为3 个。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: 3 targets."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的时序变化为无法判断。",
+                "en": "The prior stage characterized the requested temporal change in the scan as follows: Cannot determine."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p2_s4_location",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "prefix_single_target_spatial_grounding",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "在当前帧中，单个目标区域的中心点位于哪个图像区域？",
+        "en": "In the current frame, which image region contains the center of the single target region?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "左上",
+              "en": "Upper left"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "右上",
+              "en": "Upper right"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "左下",
+              "en": "Lower left"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "右下",
+              "en": "Lower right"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "bbox_center_quadrant_at_query",
+        "answer_source": "required_evidence",
+        "parameters_ref": "spatial_gold_policies.bbox_center_quadrant_v1"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "current_frame"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_lesion_roi",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p2_s4_location",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.single_p2_s4_location.v1",
+          "state_key": "prefix_single_target_spatial_grounding",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的空间定位为左上。",
+                "en": "The prior stage characterized the requested spatial localization in the scan as follows: Upper left."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的空间定位为右上。",
+                "en": "The prior stage characterized the requested spatial localization in the scan as follows: Upper right."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的空间定位为左下。",
+                "en": "The prior stage characterized the requested spatial localization in the scan as follows: Lower left."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的空间定位为右下。",
+                "en": "The prior stage characterized the requested spatial localization in the scan as follows: Lower right."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p2_s4_relation",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "prefix_multi_target_grounding",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "在当前帧中，位置偏右的目标，其中心点位于哪个图像区域？",
+        "en": "In the current frame, which image region contains the center of the more rightward target?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "左上",
+              "en": "Upper left"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "右上",
+              "en": "Upper right"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "左下",
+              "en": "Lower left"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "右下",
+              "en": "Lower right"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "current_frame_rightward_target_center_quadrant",
+        "answer_source": "required_evidence",
+        "parameters_ref": "spatial_gold_policies.current_frame_unique_rightward_target_v1"
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "current_frame"
+      },
+      "asset_policy": {
+        "asset_type": "frame_asset",
+        "parameters": {
+          "target_selection_policy": "current_frame_unique_rightward_target"
+        }
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_current_frame_unique_rightward_target",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p2_s4_relation",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.multi_p2_s4_relation.v1",
+          "state_key": "prefix_multi_target_grounding",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的空间定位为左上。",
+                "en": "The prior stage characterized the requested spatial localization in the scan as follows: Upper left."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的空间定位为右上。",
+                "en": "The prior stage characterized the requested spatial localization in the scan as follows: Upper right."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的空间定位为左下。",
+                "en": "The prior stage characterized the requested spatial localization in the scan as follows: Lower left."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中所问目标的空间定位为右下。",
+                "en": "The prior stage characterized the requested spatial localization in the scan as follows: Lower right."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p2_s5_action",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "prefix_single_target_action",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查并追踪病灶",
+              "en": "Continue scanning and tracking the lesion"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录病灶 ROI",
+              "en": "Freeze the current frame and record the lesion ROI"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前追踪，重新扫查目标区域",
+              "en": "Stop the current tracking attempt and rescan the target region"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "single_target_geometry_action",
+        "answer_source": "required_evidence",
+        "parameters_ref": "action_gold_policies.single_prefix_geometry_action_v1"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "prefix_or_instance"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_registered_single_prefix_action_policy",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false,
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "extensions": {
+        "action_semantics": "geometry_based_system_action_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p2_s5_action",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.single_p2_s5_action.v1",
+          "state_key": "prefix_single_target_action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为继续扫查并追踪病灶。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Continue scanning and tracking the lesion."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为冻结当前帧并记录病灶 ROI。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Freeze the current frame and record the lesion ROI."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为停止当前追踪，重新扫查目标区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Stop the current tracking attempt and rescan the target region."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p2_s5_action",
+      "enabled": true,
+      "protocol": "P2",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "prefix_multi_target_action",
+      "trigger_policy_id": "p2.checkpoints",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查并追踪全部目标",
+              "en": "Continue scanning and tracking all targets"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录目标位置及其空间关系",
+              "en": "Freeze the current frame and record target locations and their spatial relationships"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前追踪，重新扫查目标区域",
+              "en": "Stop the current tracking attempt and rescan the target region"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "multi_target_geometry_action",
+        "answer_source": "required_evidence",
+        "parameters_ref": "action_gold_policies.multi_prefix_geometry_action_v1"
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "prefix"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_registered_multi_prefix_action_policy",
+        "end_of_stream": false,
+        "source_end_known": false,
+        "checkpoint_visible_to_model": false,
+        "total_frames_visible_to_model": false,
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "extensions": {
+        "action_semantics": "geometry_based_system_action_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p2_s5_action",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p2.multi_p2_s5_action.v1",
+          "state_key": "prefix_multi_target_action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为继续扫查并追踪全部目标。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Continue scanning and tracking all targets."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为冻结当前帧并记录目标位置及其空间关系。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Freeze the current frame and record target locations and their spatial relationships."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在扫查画面中最合适的下一步工作流动作为停止当前追踪，重新扫查目标区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action in the scan as follows: Stop the current tracking attempt and rescan the target region."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p3_s1_context",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "single_peak_bbox_area_frame_context",
+      "trigger_policy_id": "p3.busv.single_high_bbox_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "single_instance_high_bbox_area_interval",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "在当前单目标代表帧证据触发时刻，这段序列最符合哪类超声任务语境？",
+        "en": "At the current single-target representative-frame evidence trigger, which ultrasound task context best matches this sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "乳腺病灶单目标 ROI 评估",
+              "en": "Single-target breast lesion ROI assessment"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "肺部 POCUS",
+              "en": "Lung POCUS"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "甲状腺病灶评估",
+              "en": "Thyroid lesion assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "区域麻醉针路引导",
+              "en": "Regional anesthesia needle-path guidance"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "dataset_identity_and_instance_scope_context",
+        "answer_source": "dataset_policy_and_required_evidence",
+        "parameters": {
+          "dataset": "busv_breastvid",
+          "required_instance_scope": "single_instance",
+          "correct_option": "A"
+        }
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_materialized_peak_frame_evidence",
+        "evaluation_mode": "model_triggered_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p3_s1_context",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.single_p3_s1_context.v1",
+          "state_key": "single_peak_bbox_area_frame_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为乳腺病灶单目标 ROI 评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Single-target breast lesion ROI assessment."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为肺部 POCUS。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Lung POCUS."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为甲状腺病灶评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Thyroid lesion assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为区域麻醉针路引导。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Regional anesthesia needle-path guidance."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p3_s1_context",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S1",
+      "question_type": "context_classification",
+      "task_variant": "multi_instance_first_confirmed_window_context",
+      "trigger_policy_id": "p3.busv.multi_first_confirmed_window",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "multi_instance_first_confirmed_window",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "在首次确认的多目标证据窗口，这段序列最符合哪类超声任务语境？",
+        "en": "Within the first confirmed multi-target evidence window, which ultrasound task context best matches this sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "乳腺病灶多目标 ROI 评估",
+              "en": "Multi-target breast lesion ROI assessment"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "肺部 POCUS",
+              "en": "Lung POCUS"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "甲状腺病灶评估",
+              "en": "Thyroid lesion assessment"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "区域麻醉针路引导",
+              "en": "Regional anesthesia needle-path guidance"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "dataset_identity_and_instance_scope_context",
+        "answer_source": "dataset_policy_and_required_evidence",
+        "parameters": {
+          "dataset": "busv_breastvid",
+          "required_instance_scope": "multi_instance",
+          "correct_option": "A"
+        }
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_dataset_identity_and_trigger_scope"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p3_s1_context",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.multi_p3_s1_context.v1",
+          "state_key": "multi_instance_first_confirmed_window_context",
+          "state_label": {
+            "zh": "检查场景",
+            "en": "Examination context"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为乳腺病灶多目标 ROI 评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Multi-target breast lesion ROI assessment."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为肺部 POCUS。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Lung POCUS."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为甲状腺病灶评估。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Thyroid lesion assessment."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧超声检查或任务场景为区域麻醉针路引导。",
+                "en": "The prior stage characterized the ultrasound examination or task context at the current event-triggered frame as follows: Regional anesthesia needle-path guidance."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p3_s2_peak_frame_adequacy",
+      "enabled": false,
+      "protocol": "P3",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "single_target_peak_bbox_area_frame_adequacy",
+      "trigger_policy_id": "p3.busv.single_high_bbox_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "single_instance_high_bbox_area_interval",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前触发证据帧是否包含有效且可定位的单目标 ROI？",
+        "en": "Does the current trigger-evidence frame contain a valid and localizable single-target ROI?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "是",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "否",
+              "en": "No"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "证据不足",
+              "en": "Insufficient evidence"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "valid_roi_at_single_instance_peak_bbox_area_frame",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_materialized_peak_frame_evidence",
+        "label_distribution_warning": "the trigger is selected from valid ROI evidence, so every materialized current-release sample maps to Yes",
+        "evaluation_mode": "model_triggered_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p3_s2_peak_frame_adequacy",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.single_p3_s2_peak_frame_adequacy.v1",
+          "state_key": "single_target_peak_bbox_area_frame_adequacy",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问视觉证据的充分性为是。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence at the current event-triggered frame as follows: Yes."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问视觉证据的充分性为否。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence at the current event-triggered frame as follows: No."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问视觉证据的充分性为证据不足。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence at the current event-triggered frame as follows: Insufficient evidence."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p3_s2_first_confirmed_window",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S2",
+      "question_type": "view_adequacy",
+      "task_variant": "multi_instance_first_confirmed_window_adequacy",
+      "trigger_policy_id": "p3.busv.multi_first_confirmed_window",
+      "evidence_requirements": [
+        {
+          "evidence_type": "multi_instance_first_confirmed_window",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前首次确认的多目标证据窗口是否已经包含至少两个同时可见的目标区域？",
+        "en": "Does the current first confirmed multi-target evidence window contain at least two simultaneously visible target regions?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "已形成",
+              "en": "Formed"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "尚未形成",
+              "en": "Not yet formed"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "证据不足",
+              "en": "Insufficient evidence"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "multi_instance_first_confirmed_window",
+        "answer_source": "required_evidence",
+        "parameters_ref": "temporal_gold_policies.visible_instance_count_v1"
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_trigger_rule"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p3_s2_first_confirmed_window",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.multi_p3_s2_first_confirmed_window.v1",
+          "state_key": "multi_instance_first_confirmed_window_adequacy",
+          "state_label": {
+            "zh": "证据充分性",
+            "en": "Evidence adequacy"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问视觉证据的充分性为已形成。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence at the current event-triggered frame as follows: Formed."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问视觉证据的充分性为尚未形成。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence at the current event-triggered frame as follows: Not yet formed."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问视觉证据的充分性为证据不足。",
+                "en": "The prior stage characterized the adequacy of the requested visual evidence at the current event-triggered frame as follows: Insufficient evidence."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p3_s3_relative_area_change",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "automated_relative_bbox_area_change",
+      "trigger_policy_id": "p3.busv.single_high_bbox_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "single_instance_high_bbox_area_interval",
+          "required": true,
+          "visibility": "offline_only"
+        },
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "offline_only"
+        }
+      ],
+      "question": {
+        "zh": "在当前单目标 ROI 代表平面触发帧，相对于上一帧，目标 ROI 的观测 bbox 面积发生了什么变化？",
+        "en": "At the current single-target ROI representative-plane trigger frame, how did the observed target-ROI bbox area change relative to the previous frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "增幅达到或超过 10%",
+              "en": "Increased by at least 10%"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "增幅不足 10%",
+              "en": "Increased by less than 10%"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "证据不足",
+              "en": "Insufficient evidence"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "relative_bbox_area_at_single_peak_frame",
+        "answer_source": "required_evidence",
+        "parameters_ref": "temporal_gold_policies.single_peak_relative_bbox_area_change_v1"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "generation_constraints": {
+        "semantic_constraint": "annotated_bbox_area_change_not_pathology_change",
+        "status": "ready_from_materialized_automated_gold",
+        "runtime_input_requirements": [
+          "the representative trigger frame and immediately preceding visible frame are both provided",
+          "skip when the selected representative trigger frame is frame 0 or the previous frame is unavailable",
+          "bbox coordinates, bbox areas, evidence records, and gold-option fields remain hidden from the model"
+        ],
+        "implementation_status": "ready_from_materialized_peak_and_previous_roi_evidence",
+        "evaluation_mode": "model_triggered_only",
+        "trigger_visibility": "offline_only"
+      },
+      "extensions": {
+        "trigger_frame_role": "dataset_defined_max_bbox_area_representative",
+        "comparison_scope": "visible_trigger_frame_vs_visible_previous_frame"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p3_s3_relative_area_change",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.single_p3_s3_relative_area_change.v1",
+          "state_key": "automated_relative_bbox_area_change",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为增幅达到或超过 10%。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: Increased by at least 10%."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为增幅不足 10%。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: Increased by less than 10%."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为证据不足。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: Insufficient evidence."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p3_s3_first_stable_state",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S3",
+      "question_type": "temporal_change",
+      "task_variant": "multi_instance_first_stable_co_visibility_state",
+      "trigger_policy_id": "p3.busv.multi_first_confirmed_window",
+      "evidence_requirements": [
+        {
+          "evidence_type": "multi_instance_first_confirmed_window",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "当前首次稳定多目标触发证据属于哪种时序状态？",
+        "en": "Which temporal state describes the current first stable multi-target trigger evidence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "由少于两个目标转为至少两个目标稳定共现",
+              "en": "Transition from fewer than two targets to stable co-visibility of at least two targets"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "视频开头即有至少两个目标稳定共现",
+              "en": "At least two targets are stably co-visible from the start of the video"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "多目标尚未连续稳定共现",
+              "en": "Multiple targets are not yet consecutively and stably co-visible"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "无法判断",
+              "en": "Cannot determine"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "multi_instance_first_confirmed_window_state",
+        "answer_source": "required_evidence",
+        "parameters_ref": "temporal_gold_policies.visible_instance_count_v1"
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "generation_constraints": {
+        "semantic_constraint": "annotated_roi_co_visibility_not_new_pathology",
+        "implementation_status": "ready_from_trigger_rule"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p3_s3_first_stable_state",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.multi_p3_s3_first_stable_state.v1",
+          "state_key": "multi_instance_first_stable_co_visibility_state",
+          "state_label": {
+            "zh": "时序变化",
+            "en": "Temporal change"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为由少于两个目标转为至少两个目标稳定共现。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: Transition from fewer than two targets to stable co-visibility of at least two targets."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为视频开头即有至少两个目标稳定共现。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: At least two targets are stably co-visible from the start of the video."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为多目标尚未连续稳定共现。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: Multiple targets are not yet consecutively and stably co-visible."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的时序变化为无法判断。",
+                "en": "The prior stage characterized the requested temporal change at the current event-triggered frame as follows: Cannot determine."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p3_s4_location",
+      "enabled": false,
+      "protocol": "P3",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "single_target_trigger_spatial_grounding",
+      "trigger_policy_id": "p3.busv.single_high_bbox_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "single_instance_high_bbox_area_interval",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "单目标代表帧触发证据中，目标位于哪个图像区域？",
+        "en": "Which image region contains the target in the single-target representative trigger-evidence frame?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "左上",
+              "en": "Upper left"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "右上",
+              "en": "Upper right"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "左下",
+              "en": "Lower left"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "右下",
+              "en": "Lower right"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "bbox_center_quadrant_at_single_peak_bbox_area_frame",
+        "answer_source": "required_evidence",
+        "parameters_ref": "spatial_gold_policies.bbox_center_quadrant_v1"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_materialized_peak_frame_evidence",
+        "evaluation_mode": "model_triggered_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p3_s4_location",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.single_p3_s4_location.v1",
+          "state_key": "single_target_trigger_spatial_grounding",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的空间定位为左上。",
+                "en": "The prior stage characterized the requested spatial localization at the current event-triggered frame as follows: Upper left."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的空间定位为右上。",
+                "en": "The prior stage characterized the requested spatial localization at the current event-triggered frame as follows: Upper right."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的空间定位为左下。",
+                "en": "The prior stage characterized the requested spatial localization at the current event-triggered frame as follows: Lower left."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的空间定位为右下。",
+                "en": "The prior stage characterized the requested spatial localization at the current event-triggered frame as follows: Lower right."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p3_s4_new_target_location",
+      "enabled": false,
+      "protocol": "P3",
+      "skill": "S4",
+      "question_type": "spatial_grounding",
+      "task_variant": "multi_instance_first_confirmed_window_grounding",
+      "trigger_policy_id": "p3.busv.multi_first_confirmed_window",
+      "evidence_requirements": [
+        {
+          "evidence_type": "multi_instance_first_confirmed_window",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "首次确认的多目标证据窗口中，目标实例位于哪个图像区域？",
+        "en": "Which image region contains the target instance in the first confirmed multi-target evidence window?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "左上",
+              "en": "Upper left"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "右上",
+              "en": "Upper right"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "左下",
+              "en": "Lower left"
+            }
+          },
+          {
+            "id": "D",
+            "text": {
+              "zh": "右下",
+              "en": "Lower right"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "anchored_instance_quadrant_at_first_confirmed_window",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "asset_policy": {
+        "asset_type": "frame_asset",
+        "parameters": {
+          "target_selection_policy": "spatial_anchor_or_candidate_overlay"
+        }
+      },
+      "generation_constraints": {
+        "implementation_status": "deferred_ambiguous_target_anchor",
+        "deferred_reason": "the question says target instance without a model-visible deterministic target descriptor"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p3_s4_new_target_location",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.multi_p3_s4_new_target_location.v1",
+          "state_key": "multi_instance_first_confirmed_window_grounding",
+          "state_label": {
+            "zh": "空间定位",
+            "en": "Spatial localization"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的空间定位为左上。",
+                "en": "The prior stage characterized the requested spatial localization at the current event-triggered frame as follows: Upper left."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的空间定位为右上。",
+                "en": "The prior stage characterized the requested spatial localization at the current event-triggered frame as follows: Upper right."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的空间定位为左下。",
+                "en": "The prior stage characterized the requested spatial localization at the current event-triggered frame as follows: Lower left."
+              }
+            },
+            "D": {
+              "value": "D",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧所问目标的空间定位为右下。",
+                "en": "The prior stage characterized the requested spatial localization at the current event-triggered frame as follows: Lower right."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p3_s5_action",
+      "enabled": false,
+      "protocol": "P3",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "single_target_trigger_action",
+      "trigger_policy_id": "p3.busv.single_high_bbox_area_onset",
+      "evidence_requirements": [
+        {
+          "evidence_type": "single_instance_high_bbox_area_interval",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据截至当前时刻的画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images available up to the current time, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查并追踪病灶",
+              "en": "Continue scanning and tracking the lesion"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录病灶 ROI",
+              "en": "Freeze the current frame and record the lesion ROI"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前追踪，重新扫查目标区域",
+              "en": "Stop the current tracking attempt and rescan the target region"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "single_instance_peak_bbox_area_frame_action",
+        "answer_source": "required_evidence"
+      },
+      "scope": {
+        "target_cardinality": "single",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_materialized_peak_frame_evidence",
+        "label_distribution_warning": "under the current action policy, every valid representative-frame trigger maps to option B",
+        "evaluation_mode": "model_triggered_only",
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "extensions": {
+        "action_semantics": "representative_roi_recording_action_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p3_s5_action",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.single_p3_s5_action.v1",
+          "state_key": "single_target_trigger_action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为继续扫查并追踪病灶。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Continue scanning and tracking the lesion."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为冻结当前帧并记录病灶 ROI。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Freeze the current frame and record the lesion ROI."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为停止当前追踪，重新扫查目标区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Stop the current tracking attempt and rescan the target region."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p3_s5_action",
+      "enabled": true,
+      "protocol": "P3",
+      "skill": "S5",
+      "question_type": "action_selection",
+      "task_variant": "multi_instance_first_confirmed_window_action",
+      "trigger_policy_id": "p3.busv.multi_first_confirmed_window",
+      "evidence_requirements": [
+        {
+          "evidence_type": "multi_instance_first_confirmed_window",
+          "required": true,
+          "visibility": "either"
+        },
+        {
+          "evidence_type": "lesion_roi",
+          "required": true,
+          "visibility": "either"
+        }
+      ],
+      "question": {
+        "zh": "根据截至当前时刻的画面，下一步最合适的扫查动作是什么？",
+        "en": "Based on the images available up to the current time, what is the most appropriate next scanning action?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "继续扫查并追踪全部目标",
+              "en": "Continue scanning and tracking all targets"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "冻结当前帧并记录目标位置及其空间关系",
+              "en": "Freeze the current frame and record target locations and their spatial relationships"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "停止当前追踪，重新扫查目标区域",
+              "en": "Stop the current tracking attempt and rescan the target region"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "multi_instance_trigger_action",
+        "answer_source": "required_evidence",
+        "parameters_ref": "action_gold_policies.multi_trigger_action_v1"
+      },
+      "scope": {
+        "target_cardinality": "multi",
+        "target_type": "breast_lesion",
+        "query_scope": "trigger_frame"
+      },
+      "generation_constraints": {
+        "implementation_status": "ready_from_trigger_rule",
+        "s5_three_action_policy_status": "implemented_frozen_three_action_policy_v1",
+        "s5_three_action_policy_id": "uteval.s5_three_action.v1"
+      },
+      "extensions": {
+        "action_semantics": "geometry_based_system_action_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p3_s5_action",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p3.multi_p3_s5_action.v1",
+          "state_key": "multi_instance_first_confirmed_window_action",
+          "state_label": {
+            "zh": "工作流动作",
+            "en": "Workflow action"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为继续扫查并追踪全部目标。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Continue scanning and tracking all targets."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为冻结当前帧并记录目标位置及其空间关系。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Freeze the current frame and record target locations and their spatial relationships."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：在当前事件触发帧最合适的下一步工作流动作为停止当前追踪，重新扫查目标区域。",
+                "en": "The prior stage characterized the most appropriate next workflow action at the current event-triggered frame as follows: Stop the current tracking attempt and rescan the target region."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p4_w1_whether",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W1",
+      "question_type": "future_occurrence",
+      "task_variant": "future_target_occurrence",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "根据过去 13 帧扫查画面，接下来 12 帧内是否会到达该病灶标注框面积最大的标准平面？",
+        "en": "Based on the past 13 scan frames, will the sequence reach the standard plane with the largest annotated lesion bounding-box area within the next 12 frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "会",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "不会",
+              "en": "No"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "future_earliest_global_max_bbox_area_frame_occurs_within_horizon",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "positive_option": "A",
+          "negative_option": "B"
+        }
+      },
+      "scope": {
+        "target_type": "breast_lesion_earliest_global_max_bbox_area_frame",
+        "track": "single_target"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p4_w1_whether",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p4.single_p4_w1_whether.v1",
+          "state_key": "future_target_occurrence",
+          "state_label": {
+            "zh": "未来目标事件",
+            "en": "Future target occurrence"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内序列会到达标注病灶边界框面积最大的标准平面。",
+                "en": "The prior stage concluded that the sequence will reach the standard plane with the largest annotated lesion bounding-box area within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内序列不会到达标注病灶边界框面积最大的标准平面。",
+                "en": "The prior stage concluded that the sequence will not reach the standard plane with the largest annotated lesion bounding-box area within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p4_w1_whether",
+      "enabled": false,
+      "protocol": "P4",
+      "forecast_step": "W1",
+      "question_type": "future_occurrence",
+      "task_variant": "future_target_occurrence",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "根据过去 13 帧扫查画面，接下来 12 帧内是否会出现多病灶稳定目标视图？",
+        "en": "Based on the past 13 scan frames, will a stable multi-lesion target view appear within the next 12 frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "会",
+              "en": "Yes"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "不会",
+              "en": "No"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "future_target_occurs_within_horizon",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "positive_option": "A",
+          "negative_option": "B"
+        }
+      },
+      "scope": {
+        "target_type": "breast_lesion_target_view",
+        "track": "multi_target"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p4_w1_whether",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p4.multi_p4_w1_whether.v1",
+          "state_key": "future_target_occurrence",
+          "state_label": {
+            "zh": "未来目标事件",
+            "en": "Future target occurrence"
+          },
+          "by_choice": {
+            "A": {
+              "value": true,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内序列会到达标注病灶边界框面积最大的标准平面。",
+                "en": "The prior stage concluded that the sequence will reach the standard plane with the largest annotated lesion bounding-box area within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": false,
+              "statement": {
+                "zh": "前序阶段判断：在接下来 12 帧内序列不会到达标注病灶边界框面积最大的标准平面。",
+                "en": "The prior stage concluded that the sequence will not reach the standard plane with the largest annotated lesion bounding-box area within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p4_w2_when",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W2",
+      "question_type": "time_to_target",
+      "task_variant": "future_target_onset_bin",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "该病灶标注框面积最大的标准平面位于接下来的哪个帧范围？",
+        "en": "In which upcoming frame range will the standard plane with the largest annotated lesion bounding-box area occur?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "接下来第 1-4 帧",
+              "en": "Upcoming frames 1-4"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "接下来第 5-8 帧",
+              "en": "Upcoming frames 5-8"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "接下来第 9-12 帧",
+              "en": "Upcoming frames 9-12"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "bin_future_earliest_global_max_bbox_area_frame",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "bins_seconds": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              1.0,
+              2.0
+            ],
+            [
+              2.0,
+              3.0
+            ]
+          ]
+        },
+        "gated_by": "single_p4_w1_whether",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "scope": {
+        "target_type": "breast_lesion_earliest_global_max_bbox_area_frame",
+        "track": "single_target"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p4_w2_when",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p4.single_p4_w2_when.v1",
+          "state_key": "future_target_onset_bin",
+          "state_label": {
+            "zh": "预测到达区间",
+            "en": "Predicted arrival range"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：到达标注病灶边界框面积最大的标准平面的时刻位于接下来第 1-4 帧。",
+                "en": "The prior stage placed arrival at the standard plane with the largest annotated lesion bounding-box area in upcoming frames 1-4."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：到达标注病灶边界框面积最大的标准平面的时刻位于接下来第 5-8 帧。",
+                "en": "The prior stage placed arrival at the standard plane with the largest annotated lesion bounding-box area in upcoming frames 5-8."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：到达标注病灶边界框面积最大的标准平面的时刻位于接下来第 9-12 帧。",
+                "en": "The prior stage placed arrival at the standard plane with the largest annotated lesion bounding-box area in upcoming frames 9-12."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p4_w2_when",
+      "enabled": false,
+      "protocol": "P4",
+      "forecast_step": "W2",
+      "question_type": "time_to_target",
+      "task_variant": "future_target_onset_bin",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "多病灶稳定目标视图最早位于接下来的哪个帧范围？",
+        "en": "In which upcoming frame range will the stable multi-lesion target view first appear?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "接下来第 1-4 帧",
+              "en": "Upcoming frames 1-4"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "接下来第 5-8 帧",
+              "en": "Upcoming frames 5-8"
+            }
+          },
+          {
+            "id": "C",
+            "text": {
+              "zh": "接下来第 9-12 帧",
+              "en": "Upcoming frames 9-12"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "bin_first_future_target_onset",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "bins_seconds": [
+            [
+              0.0,
+              1.0
+            ],
+            [
+              1.0,
+              2.0
+            ],
+            [
+              2.0,
+              3.0
+            ]
+          ]
+        },
+        "gated_by": "multi_p4_w1_whether",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "scope": {
+        "target_type": "breast_lesion_target_view",
+        "track": "multi_target"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p4_w2_when",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p4.multi_p4_w2_when.v1",
+          "state_key": "future_target_onset_bin",
+          "state_label": {
+            "zh": "预测到达区间",
+            "en": "Predicted arrival range"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段判断：到达标注病灶边界框面积最大的标准平面的时刻位于接下来第 1-4 帧。",
+                "en": "The prior stage placed arrival at the standard plane with the largest annotated lesion bounding-box area in upcoming frames 1-4."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段判断：到达标注病灶边界框面积最大的标准平面的时刻位于接下来第 5-8 帧。",
+                "en": "The prior stage placed arrival at the standard plane with the largest annotated lesion bounding-box area in upcoming frames 5-8."
+              }
+            },
+            "C": {
+              "value": "C",
+              "statement": {
+                "zh": "前序阶段判断：到达标注病灶边界框面积最大的标准平面的时刻位于接下来第 9-12 帧。",
+                "en": "The prior stage placed arrival at the standard plane with the largest annotated lesion bounding-box area in upcoming frames 9-12."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "single_p4_w3_what",
+      "enabled": true,
+      "protocol": "P4",
+      "forecast_step": "W3",
+      "question_type": "future_target_selection",
+      "task_variant": "future_target_view_selection",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "以下哪张候选图是该序列在接下来 12 帧内到达的病灶标注框面积最大标准平面？",
+        "en": "Which candidate image is the standard plane with the largest annotated lesion bounding-box area reached within the next 12 frames?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "候选图 A",
+              "en": "Candidate image A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "候选图 B",
+              "en": "Candidate image B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_actual_future_earliest_global_max_bbox_area_frame",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "candidate_count": 2
+        },
+        "gated_by": "single_p4_w2_when",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "asset_policy": {
+        "asset_type": "future_target_frame_candidates",
+        "target_frame_policy": "earliest_single_lesion_trajectory_global_maximum_bbox_area_frame",
+        "candidate_count": 2,
+        "choice_assignment": "deterministic_seeded_shuffle",
+        "parameters": {
+          "hard_negative_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback",
+          "strip_metadata_overlays": true,
+          "forbid_split_leakage": true
+        }
+      },
+      "scope": {
+        "target_type": "breast_lesion_earliest_global_max_bbox_area_frame",
+        "track": "single_target"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "single_p4_w3_what",
+        "propagate_answer": true,
+        "branch_id": "single_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p4.single_p4_w3_what.v1",
+          "state_key": "future_target_view_selection",
+          "state_label": {
+            "zh": "未来目标图像",
+            "en": "Future target image"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内到达标注病灶边界框面积最大的标准平面对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to arrival at the standard plane with the largest annotated lesion bounding-box area within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内到达标注病灶边界框面积最大的标准平面对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to arrival at the standard plane with the largest annotated lesion bounding-box area within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "template_id": "multi_p4_w3_what",
+      "enabled": false,
+      "protocol": "P4",
+      "forecast_step": "W3",
+      "question_type": "future_target_selection",
+      "task_variant": "future_target_view_selection",
+      "trigger_policy_id": "p4.future_forecast",
+      "evidence_requirements": [
+        {
+          "evidence_type": "lesion_roi_trajectory",
+          "required": true,
+          "visibility": "offline_only",
+          "temporal_relation": "future_within_horizon"
+        }
+      ],
+      "question": {
+        "zh": "以下哪张候选图是该序列在接下来 12 帧内实际出现的多病灶稳定目标视图？",
+        "en": "Which candidate image is the stable multi-lesion target view actually appearing within the next 12 frames of this sequence?"
+      },
+      "response": {
+        "type": "single_choice",
+        "options": [
+          {
+            "id": "A",
+            "text": {
+              "zh": "候选图 A",
+              "en": "Candidate image A"
+            }
+          },
+          {
+            "id": "B",
+            "text": {
+              "zh": "候选图 B",
+              "en": "Candidate image B"
+            }
+          }
+        ]
+      },
+      "gold_policy": {
+        "rule": "select_actual_future_target_frame",
+        "answer_source": "forecast_target_evidence",
+        "parameters": {
+          "forecast_horizon_seconds": 3.0,
+          "candidate_count": 2
+        },
+        "gated_by": "multi_p4_w2_when",
+        "not_applicable_when": "W1 is not Yes"
+      },
+      "asset_policy": {
+        "asset_type": "future_target_frame_candidates",
+        "target_frame_policy": "first_stable_future_target_frame",
+        "candidate_count": 2,
+        "choice_assignment": "deterministic_seeded_shuffle",
+        "parameters": {
+          "hard_negative_policy": "same_video_non_history_non_target_pre_query_with_same_video_fallback",
+          "strip_metadata_overlays": true,
+          "forbid_split_leakage": true
+        }
+      },
+      "scope": {
+        "target_type": "breast_lesion_target_view",
+        "track": "multi_target"
+      },
+      "generation_constraints": {
+        "forecast_horizon_seconds": 3.0,
+        "query_anchor_must_precede_target": true,
+        "end_of_stream": false,
+        "source_end_known": false,
+        "future_gold_visibility": "evaluator_only"
+      },
+      "cot": {
+        "stage_item_order": 1,
+        "output_key": "multi_p4_w3_what",
+        "propagate_answer": true,
+        "branch_id": "multi_target",
+        "state_projection": {
+          "schema_version": "semantic_state_projection.v1",
+          "projection_id": "busv_breastvid.p4.multi_p4_w3_what.v1",
+          "state_key": "future_target_view_selection",
+          "state_label": {
+            "zh": "未来目标图像",
+            "en": "Future target image"
+          },
+          "by_choice": {
+            "A": {
+              "value": "A",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内到达标注病灶边界框面积最大的标准平面对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to arrival at the standard plane with the largest annotated lesion bounding-box area within the next 12 frames."
+              }
+            },
+            "B": {
+              "value": "B",
+              "statement": {
+                "zh": "前序阶段选择前序视觉证据中标记为已选中的候选图，作为在接下来 12 帧内到达标注病灶边界框面积最大的标准平面对应的图像。",
+                "en": "The prior stage selected the candidate identified as selected in the prior visual evidence as corresponding to arrival at the standard plane with the largest annotated lesion bounding-box area within the next 12 frames."
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "template_schema_version": "qa_template_schema_v2",
+  "template_schema_ref": "configs/benchmark_v1.4/qa_template_schema_v2.json",
+  "trigger_policy_registry_ref": "configs/benchmark_v1.4/trigger_policies_v2.json"
+}

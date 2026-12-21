@@ -1,0 +1,23 @@
+schema_version: uteval.model.v1
+model_id: qwen3_vl_8b_instruct
+display_name: Qwen3-VL-8B-Instruct
+category: open_source
+provider_config: configs/eval/providers/local/local_transformers.yaml
+runtime:
+  name: Qwen/Qwen3-VL-8B-Instruct
+  requested_version: 0c351dd01ed87e9c1b53cbc748cba10e6187ff3b
+  input_transport: native_video
+  credential_env_var: USVQA_QWEN3_VL_8B_PATH
+  qwen_cap_pixels_per_frame: true
+  release_cuda_cache_after_request: true
+  pricing: &local_pricing
+    currency: USD
+    input_per_million_tokens: 0.0
+    cached_input_per_million_tokens: 0.0
+    output_per_million_tokens: 0.0
+    per_request: 0.0
+    source: null
+    recorded_at: "2026-10-30T00:00:00Z"
+capabilities:
+  status: verified
+  eligible_protocols: [P1, P2, P3, P4]

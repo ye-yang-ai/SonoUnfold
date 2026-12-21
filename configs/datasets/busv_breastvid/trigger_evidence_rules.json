@@ -1,0 +1,42 @@
+{
+  "schema_version": "usvqa.busv.trigger_evidence.v1",
+  "dataset": "busv_breastvid",
+  "benchmark_version": "1.4",
+  "status": "frozen_release_policy",
+  "sample_scope_manifest_ref": "data/annotations/benchmark_v1.4/busv_breastvid/multi_instance_sample_manifest.json",
+  "time_basis": "frame_index",
+  "common_validation": {
+    "valid_roi_row": "normalized bbox exists, has positive area, and is inside the image",
+    "frame_contiguity_required": true,
+    "instance_id_is_evaluator_only": true
+  },
+  "single_instance": {
+    "policy_id": "p3.busv.single_high_bbox_area_onset",
+    "evidence_type": "single_instance_high_bbox_area_interval",
+    "eligibility": "exactly one distinct instance_id in the complete video",
+    "area_source": "lesion_roi.annotation.area",
+    "area_ratio_numerator": 9,
+    "area_ratio_denominator": 10,
+    "anchor_rule": "earliest frame with the global maximum area",
+    "event_interval_rule": "maximal contiguous interval around the anchor with area at least 90 percent of the global maximum",
+    "event_start_rule": "first frame of the high-information interval",
+    "query_frame_rule": "event_start_frame",
+    "future_derived_threshold_visibility": "evaluator_only",
+    "model_triggered_supported": true
+  },
+  "multi_instance": {
+    "policy_id": "p3.busv.multi_first_confirmed_window",
+    "evidence_type": "multi_instance_first_confirmed_window",
+    "eligibility": "at least two distinct valid instances are co-visible",
+    "minimum_simultaneous_targets": 2,
+    "minimum_consecutive_frames": 3,
+    "event_start_rule": "first frame of the earliest qualifying three-frame window",
+    "query_frame_rule": "last frame of the confirmation window",
+    "model_triggered_supported": true
+  },
+  "derived_event_record": {
+    "builder": "scripts/datasets/busv_breastvid/build_trigger_events.py",
+    "recommended_output": "data/annotations/benchmark_v1.4/_build_artifacts/busv_breastvid/trigger_events.jsonl",
+    "build_report": "data/annotations/benchmark_v1.4/_build_artifacts/busv_breastvid/trigger_events_build_report.json"
+  }
+}

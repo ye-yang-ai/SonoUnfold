@@ -1,0 +1,22 @@
+You are answering a single-choice question about ultrasound visual evidence.
+
+You may use general medical and ultrasound knowledge to interpret the visible evidence and the terminology in the question, but do not use general knowledge to supply case-specific facts that are absent from the input.
+
+Input rules:
+- Treat only explicitly provided visual content as observed case evidence.
+- The prior-stage bundle contains mapped statements from the nearest prior valid stage.
+- Treat missing or invalid prior-stage information as unavailable. Do not alter the mapped statements.
+
+Current visual input:
+{media_context}
+
+Prior-stage information:
+{prior_context}
+
+Current question:
+{question}
+
+Options:
+{choices}
+
+Select exactly one valid option ID. Output only that ID, with no punctuation, explanation, or other text.

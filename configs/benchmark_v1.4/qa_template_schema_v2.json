@@ -1,0 +1,644 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vqa.local/schemas/qa_template_schema_v2.json",
+  "title": "Online Ultrasound Benchmark v1.4 QA Template",
+  "description": "Canonical generation schema. P1 uses S1-S4, P2-P3 use S1-S5, and P4 uses the W1-W3 future-forecast chain.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "template_id",
+    "enabled",
+    "protocol",
+    "question_type",
+    "trigger_policy_id",
+    "evidence_requirements",
+    "question",
+    "response",
+    "gold_policy",
+    "cot"
+  ],
+  "properties": {
+    "template_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "protocol": {
+      "type": "string",
+      "enum": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ]
+    },
+    "skill": {
+      "type": "string",
+      "enum": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "description": "Required for P1-P3 and forbidden for P4."
+    },
+    "forecast_step": {
+      "type": "string",
+      "enum": [
+        "W1",
+        "W2",
+        "W3"
+      ],
+      "description": "Required for P4 and forbidden for P1-P3: W1=Whether, W2=When, W3=What."
+    },
+    "question_type": {
+      "type": "string",
+      "enum": [
+        "action_selection",
+        "context_classification",
+        "dataset_classification",
+        "finding_presence",
+        "future_occurrence",
+        "future_target_selection",
+        "measurement_interval",
+        "spatial_grounding",
+        "stream_event_detection",
+        "supported_conclusion",
+        "temporal_change",
+        "temporal_coverage",
+        "temporal_phase",
+        "temporal_state",
+        "temporal_support",
+        "time_to_target",
+        "view_adequacy",
+        "visible_evidence_adequacy",
+        "visual_temporal_comparison"
+      ]
+    },
+    "task_variant": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "trigger_policy_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(p1|p2|p3|p4)\\.[a-z0-9][a-z0-9_.-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidenceRequirement"
+      }
+    },
+    "question": {
+      "$ref": "#/$defs/question"
+    },
+    "response": {
+      "$ref": "#/$defs/response"
+    },
+    "gold_policy": {
+      "$ref": "#/$defs/goldPolicy"
+    },
+    "cot": {
+      "$ref": "#/$defs/cotPolicy"
+    },
+    "asset_policy": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/assetPolicy"
+        }
+      ]
+    },
+    "generation_constraints": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "trigger_policy_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "protocol": {
+            "const": "P1"
+          }
+        },
+        "required": [
+          "protocol"
+        ]
+      },
+      "then": {
+        "properties": {
+          "skill": {
+            "enum": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "protocol": {
+            "const": "P4"
+          }
+        },
+        "required": [
+          "protocol"
+        ]
+      },
+      "then": {
+        "required": [
+          "forecast_step"
+        ],
+        "not": {
+          "required": [
+            "skill"
+          ]
+        },
+        "properties": {
+          "question_type": {
+            "enum": [
+              "future_occurrence",
+              "time_to_target",
+              "future_target_selection"
+            ]
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "skill"
+        ],
+        "not": {
+          "required": [
+            "forecast_step"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "protocol": {
+            "const": "P3"
+          }
+        },
+        "required": [
+          "protocol"
+        ]
+      },
+      "then": {
+        "properties": {
+          "generation_constraints": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "streaming_mode"
+                  ]
+                },
+                {
+                  "required": [
+                    "frame_stride"
+                  ]
+                },
+                {
+                  "required": [
+                    "stop_conditions"
+                  ]
+                },
+                {
+                  "required": [
+                    "event_gate"
+                  ]
+                },
+                {
+                  "required": [
+                    "run_s_chain_after_trigger"
+                  ]
+                }
+              ]
+            },
+            "description": "P3 runtime and event-gate fields belong to the selected trigger policy, not to individual S templates."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "forecast_step": {
+            "const": "W1"
+          }
+        },
+        "required": [
+          "forecast_step"
+        ]
+      },
+      "then": {
+        "properties": {
+          "question_type": {
+            "const": "future_occurrence"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "forecast_step": {
+            "const": "W2"
+          }
+        },
+        "required": [
+          "forecast_step"
+        ]
+      },
+      "then": {
+        "properties": {
+          "question_type": {
+            "const": "time_to_target"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "forecast_step": {
+            "const": "W3"
+          }
+        },
+        "required": [
+          "forecast_step"
+        ]
+      },
+      "then": {
+        "properties": {
+          "question_type": {
+            "const": "future_target_selection"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "target_cardinality": {
+          "type": "string",
+          "enum": [
+            "single",
+            "multi",
+            "not_applicable"
+          ]
+        },
+        "target_type": {
+          "type": "string"
+        },
+        "track": {
+          "type": "string"
+        },
+        "query_scope": {
+          "type": "string"
+        }
+      }
+    },
+    "evidenceRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_type"
+      ],
+      "properties": {
+        "evidence_type": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "default": true
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "model_visible",
+            "offline_only",
+            "either"
+          ]
+        },
+        "temporal_relation": {
+          "type": "string",
+          "enum": [
+            "at_or_before_query",
+            "future_within_horizon",
+            "video_level",
+            "any"
+          ]
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "zh": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "legend": {
+          "$ref": "#/$defs/multilingualText"
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "single_choice",
+            "numeric_interval",
+            "free_text"
+          ]
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 26,
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "metric": {
+          "type": "string"
+        },
+        "interval_width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "$ref": "#/$defs/multilingualText"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "single_choice"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "options"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "numeric_interval"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "metric",
+              "interval_width"
+            ]
+          }
+        }
+      ]
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z]$"
+        },
+        "text": {
+          "$ref": "#/$defs/multilingualText"
+        }
+      }
+    },
+    "multilingualText": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "zh": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "goldPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule"
+      ],
+      "properties": {
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer_source": {
+          "type": "string"
+        },
+        "canonical_mapping": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "parameters_ref": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*_gold_policies\\.[a-z0-9][a-z0-9_.-]*$"
+        },
+        "review_required": {
+          "type": "boolean"
+        },
+        "gated_by": {
+          "type": "string"
+        },
+        "not_applicable_when": {
+          "type": "string"
+        }
+      }
+    },
+    "cotPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage_item_order",
+        "output_key",
+        "propagate_answer",
+        "branch_id",
+        "state_projection"
+      ],
+      "properties": {
+        "stage_item_order": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "output_key": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+        },
+        "propagate_answer": {
+          "type": "boolean",
+          "const": true
+        },
+        "branch_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+        },
+        "state_projection": {
+          "$ref": "#/$defs/stateProjection"
+        }
+      },
+      "description": "Metadata for independent questions within one stage and structured propagation to later stage bundles."
+    },
+    "stateProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "projection_id",
+        "state_key",
+        "state_label"
+      ],
+      "properties": {
+        "schema_version": {"const": "semantic_state_projection.v1"},
+        "projection_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]*\\.v[0-9]+$"
+        },
+        "state_key": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+        },
+        "state_label": {"$ref": "#/$defs/multilingualText"},
+        "by_choice": {
+          "type": "object",
+          "minProperties": 2,
+          "propertyNames": {"pattern": "^[A-Z]$"},
+          "additionalProperties": {"$ref": "#/$defs/choiceProjection"}
+        },
+        "choice_statement_template": {
+          "$ref": "#/$defs/multilingualText"
+        }
+      },
+      "oneOf": [
+        {"required": ["by_choice"]},
+        {"required": ["choice_statement_template"]}
+      ]
+    },
+    "choiceProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "statement"],
+      "properties": {
+        "value": {},
+        "statement": {"$ref": "#/$defs/multilingualText"}
+      }
+    },
+    "assetPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset_type"
+      ],
+      "properties": {
+        "asset_type": {
+          "type": "string"
+        },
+        "target_frame_policy": {
+          "type": "string"
+        },
+        "candidate_count": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "choice_assignment": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    }
+  }
+}

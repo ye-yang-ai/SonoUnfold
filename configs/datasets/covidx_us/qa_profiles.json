@@ -1,0 +1,36 @@
+{
+  "dataset": "covidx_us",
+  "version": "covidx_us_qa_profiles_v1",
+  "profiles": [
+    {
+      "profile_id": "covidx_us_p1_compact_v1",
+      "input_splits": [
+        "unassigned"
+      ],
+      "output_splits": [
+        "train",
+        "test"
+      ],
+      "enabled_protocols": [
+        "P1"
+      ],
+      "split_policy": {
+        "method": "frozen_assignment",
+        "assignment_path": "data/annotations/benchmark_v1.4/split_assignments.jsonl",
+        "assignment_sha256": "5211c15ff694db457e10f56f1cb848e83804bf9d06504f973fd3598a85a20b91",
+        "allowed_splits": ["train", "test"],
+        "write_separate_manifest": true,
+        "modify_source_video_manifest": false
+      },
+      "option_order": {
+        "method": "deterministic_hash_shuffle_with_answer_remap",
+        "seed": 20260921
+      },
+      "review_policy": {
+        "per_item_review_required": false,
+        "rule_review_required": true,
+        "publication_requires_zero_validation_errors": true
+      }
+    }
+  ]
+}

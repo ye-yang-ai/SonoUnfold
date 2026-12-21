@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "us-video-vqa"
+version = "0.1.0"
+description = "A research scaffold for non-cardiac ultrasound video VQA benchmark development."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = ["-m", "not legacy_contract"]
+markers = [
+    "legacy_contract: historical pre-v1.5 behavior retained only for explicit archaeology runs",
+]

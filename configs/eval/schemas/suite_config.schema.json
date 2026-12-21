@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usvqa.local/schemas/suite_config.schema.json",
+  "title": "UTEval evaluation suite",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "suite_id", "purpose", "split", "languages",
+    "release_policy", "selection", "reasoning_modes", "prompts", "runtime", "output"
+  ],
+  "properties": {
+    "schema_version": {"const": "uteval.eval_suite.v1"},
+    "suite_id": {"enum": ["smoke", "pilot", "formal"]},
+    "purpose": {"enum": ["smoke", "pilot", "formal"]},
+    "split": {"const": "test"},
+    "languages": {"const": ["en"]},
+    "release_policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["allowed_statuses"],
+      "properties": {
+        "allowed_statuses": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"enum": ["release_candidate", "final"]}
+        }
+      }
+    },
+    "selection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["policy", "datasets", "protocols", "stages", "response_types", "max_samples_per_protocol"],
+      "properties": {
+        "policy": {"enum": ["deterministic_per_protocol_release_order", "deterministic_per_dataset_max_protocol_coverage"]},
+        "datasets": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+        "protocols": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["P1", "P2", "P3", "P4"]}},
+        "stages": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["S1", "S2", "S3", "S4", "S5", "W1", "W2", "W3"]}},
+        "response_types": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["single_choice", "numeric_interval"]}},
+        "max_samples_per_protocol": {"type": ["integer", "null"], "minimum": 1},
+        "max_samples_per_dataset": {"type": ["integer", "null"], "minimum": 1}
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["policy"],
+            "properties": {"policy": {"const": "deterministic_per_dataset_max_protocol_coverage"}}
+          },
+          "then": {
+            "required": ["max_samples_per_dataset"],
+            "properties": {
+              "max_samples_per_protocol": {"type": "null"},
+              "max_samples_per_dataset": {"type": "integer", "minimum": 1}
+            }
+          },
+          "else": {
+            "properties": {"max_samples_per_dataset": {"type": ["null"]}}
+          }
+        }
+      ]
+    },
+    "reasoning_modes": {
+      "type": "object", "additionalProperties": false,
+      "required": ["P1", "P2", "P3", "P4"],
+      "properties": {
+        "P1": {"$ref": "#/$defs/modes"},
+        "P2": {"$ref": "#/$defs/modes"},
+        "P3": {"$ref": "#/$defs/modes"},
+        "P4": {"$ref": "#/$defs/modes"}
+      }
+    },
+    "prompts": {
+      "type": "object", "additionalProperties": false,
+      "required": ["direct", "model_conditioned", "gold_conditioned", "p3_gate_registry"],
+      "properties": {
+        "direct": {"type": "string", "pattern": "^configs/prompts/"},
+        "model_conditioned": {"type": "string", "pattern": "^configs/prompts/"},
+        "gold_conditioned": {"type": "string", "pattern": "^configs/prompts/"},
+        "p3_gate_registry": {"type": "string", "pattern": "^configs/prompts/"},
+        "protocol_overrides": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "P4": {
+              "type": "object", "additionalProperties": false,
+              "required": ["direct", "model_conditioned"],
+              "properties": {
+                "direct": {"type": "string", "pattern": "^configs/prompts/"},
+                "model_conditioned": {"type": "string", "pattern": "^configs/prompts/"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "runtime": {
+      "type": "object", "additionalProperties": false,
+      "required": ["input_policy", "output_policy", "failure_policy", "cache", "random_seed"],
+      "properties": {
+        "input_policy": {"type": "object"},
+        "output_policy": {"type": "object"},
+        "failure_policy": {"type": "object"},
+        "cache": {"type": "object"},
+        "random_seed": {"type": "integer", "minimum": 0}
+      }
+    },
+    "output": {
+      "type": "object", "additionalProperties": false,
+      "required": ["root"],
+      "properties": {
+        "root": {
+          "enum": ["outputs/experiments", "outputs/closedv1.5/experiments"]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "modes": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"enum": ["direct", "model_conditioned", "gold_conditioned"]}
+    }
+  }
+}
