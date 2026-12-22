@@ -2,6 +2,13 @@
 
 Open-source benchmark and evaluation toolkit for non-cardiac ultrasound video visual question answering.
 
+[🏠 GitHub](https://github.com/ye-yang-ai/SonoUnfold) · 🤗 Hugging Face *(coming soon)*
+
+## 🔔 News
+
+- **[2026-12-22]** SonoUnfold has been open-sourced. The repository includes the benchmark configuration, evaluation toolkit, dataset-processing utilities, model-provider adapters, and automated tests.
+- **[2026-12-22]** The Hugging Face release and project paper are coming soon. Links will be added here when they are publicly available.
+
 ## Scope
 
 SonoUnfold provides reusable Python modules, dataset-processing utilities, evaluation logic, model-provider adapters, benchmark configuration schemas, and tests. Datasets, model weights, generated outputs, experiment logs, paper materials, and private evaluation records are kept outside this repository.
