@@ -165,3 +165,5 @@ ABCD.png
 !/paper/references/
 /paper/references/*
 !/paper/references/library.bib
+
+!/outputs/.gitkeep
