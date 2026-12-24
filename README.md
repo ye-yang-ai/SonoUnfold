@@ -23,7 +23,7 @@
 
 [GitHub](https://github.com/ye-yang-ai/SonoUnfold) · [Hugging Face Dataset](https://huggingface.co/datasets/YoungYee04/SonoUnfold)
 
-## Overview
+## 🔍 Overview
 
 **SonoUnfold** is an evidence-grounded benchmark for evaluating ultrasound video understanding. It covers retrospective recognition, online evidence use, fine-grained triggering, and short-horizon anticipation across non-cardiac ultrasound domains.
 
@@ -40,7 +40,7 @@ The benchmark separates four capabilities:
 - **P3 · Fine-Grained Online Triggering** asks when sufficient evidence first appears and then evaluates downstream questions from the triggered prefix.
 - **P★ · Short-Horizon World Modeling** evaluates whether, when, and what predictions from a fixed visible history with future frames withheld.
 
-## Benchmark Construction
+## 🧩 Benchmark Construction
 
 SonoUnfold organizes source media and annotations into temporal, spatial, and semantic evidence registries. These registries support protocol-specific question construction, review, frozen splits, and evaluation under explicit observation boundaries.
 
@@ -48,7 +48,7 @@ SonoUnfold organizes source media and annotations into temporal, spatial, and se
   <img src="assets/figures/figure2.png" alt="SonoUnfold benchmark construction" width="100%">
 </p>
 
-## Evaluation Protocols
+## 🎯 Evaluation Protocols
 
 The protocol-to-capability map shows how each task exposes a different level of evidence access and prediction horizon.
 
@@ -56,7 +56,7 @@ The protocol-to-capability map shows how each task exposes a different level of 
   <img src="assets/figures/figure3.png" alt="SonoUnfold protocol-to-capability map" width="72%">
 </p>
 
-## Repository Layout
+## 🗂️ Repository Layout
 
 - `src/usvqa/` contains reusable benchmark and evaluation modules.
 - `scripts/` contains dataset-processing and evaluation utilities.
@@ -68,14 +68,28 @@ The protocol-to-capability map shows how each task exposes a different level of 
 
 Datasets, model weights, generated outputs, experiment logs, and private evaluation records are not bundled with the repository. Their locations should be managed locally according to the relevant dataset and model licenses.
 
-## Data and Release
+## 📦 Data and Release
 
 The dataset release is available through the [SonoUnfold Hugging Face dataset](https://huggingface.co/datasets/YoungYee04/SonoUnfold). The repository provides the public code, configuration schemas, processing utilities, and evaluation toolkit needed to organize and inspect benchmark experiments.
 
-## License
+## 📄 License
 
 This project is released under the MIT License. See [LICENSE](LICENSE).
 
-## Citation
+## 📚 Citation
 
-Citation information will be added with the public paper release.
+If you find SonoUnfold useful in your research, please cite:
+
+```bibtex
+@misc{yang2026sonounfold,
+  title        = {SonoUnfold: Benchmarking Ultrasound Video Understanding as Evidence Unfolds},
+  author       = {Yang, Ye and Zhang, Jiansong and Huang, Shubing and He, Shaozheng and Shen, Linlin},
+  year         = {2026},
+  note         = {Manuscript under review}
+}
+```
+
+## ✉️ Contact
+
+- **Linlin Shen:** [llshen@szu.edu.cn](mailto:llshen@szu.edu.cn)
+- **Ye Yang:** [2600671012@mails.szu.edu.cn](mailto:2600671012@mails.szu.edu.cn)
