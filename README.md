@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT License">
 </p>
 
-[Project Website](https://ye-yang-ai.github.io/SonoUnfold-website/) · [GitHub](https://github.com/ye-yang-ai/SonoUnfold) · [Hugging Face Dataset](https://huggingface.co/datasets/YoungYee04/SonoUnfold)
+[GitHub](https://github.com/ye-yang-ai/SonoUnfold) · [Hugging Face Dataset](https://huggingface.co/datasets/YoungYee04/SonoUnfold)
 
 ## 🔍 Overview
 
@@ -71,6 +71,12 @@ Datasets, model weights, generated outputs, experiment logs, and private evaluat
 ## 📦 Data and Release
 
 The dataset release is available through the [SonoUnfold Hugging Face dataset](https://huggingface.co/datasets/YoungYee04/SonoUnfold). The repository provides the public code, configuration schemas, processing utilities, and evaluation toolkit needed to organize and inspect benchmark experiments.
+
+## 🌐 Project Page
+
+For additional information, please visit:
+
+[SonoUnfold Project Page](https://ye-yang-ai.github.io/SonoUnfold-website/)
 
 ## 📄 License
 
