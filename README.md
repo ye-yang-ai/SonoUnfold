@@ -21,8 +21,6 @@
   <img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT License">
 </p>
 
-[GitHub](https://github.com/ye-yang-ai/SonoUnfold) · [Hugging Face Dataset](https://huggingface.co/datasets/YoungYee04/SonoUnfold)
-
 ## 🔍 Overview
 
 **SonoUnfold** is an evidence-grounded benchmark for evaluating ultrasound video understanding. It covers retrospective recognition, online evidence use, fine-grained triggering, and short-horizon anticipation across non-cardiac ultrasound domains.
