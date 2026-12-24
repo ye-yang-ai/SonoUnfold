@@ -1,42 +1,64 @@
 # SonoUnfold
 
-Open-source benchmark and evaluation toolkit for non-cardiac ultrasound video visual question answering.
+**SonoUnfold** is an evidence-grounded benchmark for evaluating ultrasound video understanding as scan evidence unfolds. It covers retrospective recognition, online evidence use, fine-grained triggering, and short-horizon anticipation across non-cardiac ultrasound domains.
 
-[🏠 GitHub](https://github.com/ye-yang-ai/SonoUnfold) · [🤗 Hugging Face](https://huggingface.co/datasets/YoungYee04/SonoUnfold)
+**Ye Yang**, **Jiansong Zhang**, **Shubing Huang**, **Shaozheng He**, and **Linlin Shen**  
+¹ Shenzhen University (szu.edu.cn), CN  
+² Fujian Medical University (fjmu.edu.cn), CN
 
-## 🔔 News
+[GitHub](https://github.com/ye-yang-ai/SonoUnfold) · [Hugging Face Dataset](https://huggingface.co/datasets/YoungYee04/SonoUnfold)
 
-- **[2026-12-22]** SonoUnfold has been open-sourced. The repository includes the benchmark configuration, evaluation toolkit, dataset-processing utilities, model-provider adapters, and automated tests.
-- **[2026-12-22]** The SonoUnfold dataset is now available on Hugging Face. The project paper link will be added after publication.
+## Overview
 
-## Scope
+SonoUnfold is built from seven public datasets spanning five non-cardiac ultrasound domains. The benchmark contains **27,919 QA nodes across 2,041 videos**, with controlled observation boundaries for each evaluation protocol.
 
-SonoUnfold provides reusable Python modules, dataset-processing utilities, evaluation logic, model-provider adapters, benchmark configuration schemas, and tests. Datasets, model weights, generated outputs, experiment logs, paper materials, and private evaluation records are kept outside this repository.
+<p align="center">
+  <img src="assets/figures/figure1.png" alt="SonoUnfold benchmark overview" width="100%">
+</p>
 
-## Installation
+The benchmark separates four capabilities:
 
-Requires Python 3.10 or newer.
+- **P1 · Offline Full-Video Assessment** evaluates questions from a completed scan.
+- **P2 · Coarse-Grained Online Assessment** evaluates fixed causal histories at predefined checkpoints.
+- **P3 · Fine-Grained Online Triggering** asks when sufficient evidence first appears and then evaluates downstream questions from the triggered prefix.
+- **P★ · Short-Horizon World Modeling** evaluates whether, when, and what predictions from a fixed visible history with future frames withheld.
 
-```bash
-python -m pip install -r requirements.txt
-python -m pip install -e .
-```
+## Benchmark Construction
 
-## Testing
+SonoUnfold organizes source media and annotations into temporal, spatial, and semantic evidence registries. These registries support protocol-specific question construction, review, frozen splits, and evaluation under explicit observation boundaries.
 
-```bash
-python -m pytest -q
-```
+<p align="center">
+  <img src="assets/figures/figure2.png" alt="SonoUnfold benchmark construction" width="100%">
+</p>
 
-## Repository layout
+## Evaluation Protocols
 
-- `src/usvqa/` contains the reusable package.
-- `scripts/` contains dataset and evaluation utilities.
+The protocol-to-capability map shows how each task exposes a different level of evidence access and prediction horizon.
+
+<p align="center">
+  <img src="assets/figures/figure3.png" alt="SonoUnfold protocol-to-capability map" width="72%">
+</p>
+
+## Repository Layout
+
+- `src/usvqa/` contains reusable benchmark and evaluation modules.
+- `scripts/` contains dataset-processing and evaluation utilities.
 - `configs/` contains public schemas and benchmark configuration.
 - `tests/` contains automated tests.
+- `data/` contains repository-level data interfaces and metadata.
+- `checkpoints/` and `outputs/` provide local locations for user-managed model files and generated results.
+- `assets/figures/` contains the public README and paper figures.
 
-Runtime data and model locations should be supplied through local configuration or environment variables. No dataset, checkpoint, generated result, or secret is included in this repository.
+Datasets, model weights, generated outputs, experiment logs, and private evaluation records are not bundled with the repository. Their locations should be managed locally according to the relevant dataset and model licenses.
+
+## Data and Release
+
+The dataset release is available through the [SonoUnfold Hugging Face dataset](https://huggingface.co/datasets/YoungYee04/SonoUnfold). The repository provides the public code, configuration schemas, processing utilities, and evaluation toolkit needed to organize and inspect benchmark experiments.
 
 ## License
 
-MIT License. See `LICENSE`.
+This project is released under the MIT License. See [LICENSE](LICENSE).
+
+## Citation
+
+Citation information will be added with the public paper release.
