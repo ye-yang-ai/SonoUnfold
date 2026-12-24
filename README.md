@@ -1,14 +1,31 @@
-# SonoUnfold
-
-**SonoUnfold** is an evidence-grounded benchmark for evaluating ultrasound video understanding as scan evidence unfolds. It covers retrospective recognition, online evidence use, fine-grained triggering, and short-horizon anticipation across non-cardiac ultrasound domains.
+<table>
+<tr>
+<td width="118" align="center" valign="middle">
+  <img src="assets/logo.png" alt="SonoUnfold logo" width="96">
+</td>
+<td valign="middle">
+  <h1>SonoUnfold: Benchmarking Ultrasound Video Understanding as Evidence Unfolds</h1>
+  <p>Evidence-grounded evaluation of ultrasound video understanding as scan evidence unfolds.</p>
+</td>
+</tr>
+</table>
 
 **Ye Yang**, **Jiansong Zhang**, **Shubing Huang**, **Shaozheng He**, and **Linlin Shen**  
 ¹ Shenzhen University (szu.edu.cn), CN  
 ² Fujian Medical University (fjmu.edu.cn), CN
 
+<p>
+  <a href="https://github.com/ye-yang-ai/SonoUnfold"><img src="https://img.shields.io/badge/Project-SonoUnfold-2563EB?style=flat-square" alt="Project SonoUnfold"></a>
+  <a href="https://github.com/ye-yang-ai/SonoUnfold"><img src="https://img.shields.io/badge/Benchmark-Ultrasound%20Video%20VQA-DC2626?style=flat-square" alt="Ultrasound video VQA benchmark"></a>
+  <a href="https://huggingface.co/datasets/YoungYee04/SonoUnfold"><img src="https://img.shields.io/badge/Data-Hugging%20Face-F59E0B?style=flat-square" alt="Hugging Face dataset"></a>
+  <img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT License">
+</p>
+
 [GitHub](https://github.com/ye-yang-ai/SonoUnfold) · [Hugging Face Dataset](https://huggingface.co/datasets/YoungYee04/SonoUnfold)
 
 ## Overview
+
+**SonoUnfold** is an evidence-grounded benchmark for evaluating ultrasound video understanding. It covers retrospective recognition, online evidence use, fine-grained triggering, and short-horizon anticipation across non-cardiac ultrasound domains.
 
 SonoUnfold is built from seven public datasets spanning five non-cardiac ultrasound domains. The benchmark contains **27,919 QA nodes across 2,041 videos**, with controlled observation boundaries for each evaluation protocol.
 
